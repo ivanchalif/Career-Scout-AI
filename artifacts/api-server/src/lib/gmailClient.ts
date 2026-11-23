@@ -12,7 +12,7 @@ export const DEFAULT_SUBJECT_KEYWORDS = [
   "recruiter", "job alert", "job opportunity", "open position",
   "just posted", "great match", "job matches", "job recommendations",
   "recommended jobs", "jobs you might like", "new jobs", "you may be a fit",
-  "new job:", "are hiring", "more matches",
+  "new job:", "are hiring", "more matches", "roles", "more like",
 ];
 
 export interface EmailFilterCriteria {
@@ -51,7 +51,7 @@ export function matchesEmailFilterCriteria(
 
 export const DEFAULT_EMAIL_FILTER_CRITERIA: EmailFilterCriteria = {
   subjectKeywords: DEFAULT_SUBJECT_KEYWORDS,
-  fromAddresses: [],
+  fromAddresses: ["jobs-noreply@linkedin.com"],
   bodyKeywords: [],
 };
 

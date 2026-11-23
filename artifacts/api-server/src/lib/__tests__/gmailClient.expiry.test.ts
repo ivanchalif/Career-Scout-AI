@@ -13,6 +13,33 @@ import { DEFAULT_EMAIL_FILTER_CRITERIA, estimateEmailCount, fetchJobEmails, mark
 describe("Gmail client authorization expiry (no real mail)", () => {
   beforeEach(() => vi.resetAllMocks());
 
+  it.each([
+    ["I found a few roles I think you'll like", "alerts@example.test"],
+    ["More like the AI Product Manager role you clicked", "alerts@example.test"],
+    ["Plus-X GmbH Vice President, Strategic Product and Portfolio Management", "LinkedIn Job Alerts <jobs-noreply@linkedin.com>"],
+  ])("includes the approved alert pattern: %s", (subject, sender) => {
+    expect(matchesEmailFilterCriteria(subject, sender, "", DEFAULT_EMAIL_FILTER_CRITERIA)).toBe(true);
+    expect(matchesEmailFilterCriteria(subject.toUpperCase(), sender.toUpperCase(), "excluded topic", {
+      ...DEFAULT_EMAIL_FILTER_CRITERIA, blockedBodyKeywords: ["excluded topic"],
+    })).toBe(false);
+  });
+
+  it("includes the approved subject patterns and sender in Gmail searches", async () => {
+    messages.list.mockResolvedValueOnce({ data: { messages: [] } });
+    await fetchJobEmails("mock-access", "mock-refresh");
+    const query = messages.list.mock.calls[0][0].q;
+    expect(query).toContain(" OR roles OR ");
+    expect(query).toContain('"more like"');
+    expect(query).toContain("from:(jobs-noreply@linkedin.com)");
+    expect(query).toContain("newer_than:30d");
+  });
+
+  it("does not include unrelated mail under the expanded defaults", () => {
+    expect(matchesEmailFilterCriteria(
+      "Your monthly statement", "billing@example.test", "", DEFAULT_EMAIL_FILTER_CRITERIA,
+    )).toBe(false);
+  });
+
   it("includes more-matches digests in both subject matching and the Gmail query", async () => {
     expect(matchesEmailFilterCriteria(
       "VP of Product at Nace.AI + 5 more matches", "alerts@example.test", "",
