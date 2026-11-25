@@ -5,6 +5,7 @@ const state = vi.hoisted(() => ({
   profile: {} as any,
   page: vi.fn(),
   search: vi.fn(),
+  listing: vi.fn(),
   dedup: vi.fn(),
   writes: [] as Array<{ table: string; value: any }>,
 }));
@@ -69,6 +70,9 @@ vi.mock("../sources/googleSearch", () => ({
   isGoogleSearchUrl: () => true,
 }));
 vi.mock("../pageScraper", () => ({ fetchJobPageContent: (...args: any[]) => state.page(...args) }));
+vi.mock("../sources/customFeed", () => ({
+  fetchCustomFeed: (...args: any[]) => state.listing(...args),
+}));
 vi.mock("../jobIdentitySources", () => ({ saveJobIdentitySource: vi.fn() }));
 vi.mock("../responseHistory", () => ({ loadResponseHistory: async () => [] }));
 vi.mock("../scoringService", () => ({ scorePostingBackground: vi.fn() }));
@@ -105,12 +109,32 @@ describe("persisted discovery progress and accounting", () => {
       onlineDiscoveryFreshnessWindow: "past_month",
     };
     state.search.mockReset().mockResolvedValue([candidate("saved"), candidate("new")]);
+    state.listing.mockReset().mockResolvedValue([]);
     state.page.mockReset().mockResolvedValue({
       finalUrl: candidate("new").url,
       content: "Product Manager at Example in Toronto, Canada",
       metadata: { title: "Product Manager", company: "Example", location: "Toronto, Canada", fieldEvidence: {} },
       availability: { status: "open", checkedAt: new Date(), reason: "test", confidence: 1, evidence: [] },
     });
+  });
+
+  it("does not report expansion-budget deferrals as source failures and rotates boards between searches", async () => {
+    state.search.mockResolvedValue(["a", "b", "c", "d", "e", "f", "g"].map(company => ({
+      ...candidate(company), url: `https://jobs.lever.co/${company}`,
+    })));
+    const first = await runOnlineDiscovery("isolated-user");
+    expect(first.lastError).toBeNull();
+    expect(first.report?.sourceFailures).toBe(0);
+    expect(state.listing.mock.calls.map(([url]) => url)).toEqual([
+      "https://jobs.lever.co/a", "https://jobs.lever.co/b", "https://jobs.lever.co/c",
+    ]);
+    state.listing.mockClear();
+    const second = await runOnlineDiscovery("isolated-user");
+    expect(second.lastError).toBeNull();
+    expect(second.report?.sourceFailures).toBe(0);
+    expect(state.listing.mock.calls.map(([url]) => url)).toEqual([
+      "https://jobs.lever.co/d", "https://jobs.lever.co/e", "https://jobs.lever.co/f",
+    ]);
   });
 
   it("counts saved jobs, repeats, and real exclusions separately, then skips recently rejected pages", async () => {

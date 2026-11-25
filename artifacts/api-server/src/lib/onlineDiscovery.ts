@@ -205,6 +205,11 @@ export async function fetchConfiguredSource(
   const signature = JSON.stringify([source.url, criteria, freshness]);
   const prior = progress.cursors[String(source.id)];
   const run = prior?.signature === signature ? prior.run : 0;
+  const expansionOptions = {
+    run,
+    onDeferred: (pages: number) => logger.info({ sourceId: source.id, pages },
+      "Listing pages deferred by expansion budget; selection rotates on the next search"),
+  };
   async function search(queries: string[], provider: string) {
     const broaderQueries = queries.map(query => buildBroaderSearchQuery(query, criteria.roleTitles[0] ?? criteria.skills[0] ?? ""));
     const result = await searchBeyondKnown(queries, provider, run, freshness, knownUrls,
@@ -217,7 +222,7 @@ export async function fetchConfiguredSource(
       warnings.push(`${source.name}: ${result.errors.join("; ")}`);
     }
     progress.cursors[String(source.id)] = { signature, run: run + 1 };
-    return expandSearchListings(result.candidates, listing, message => warnings.push(`${source.name}: ${message}`));
+    return expandSearchListings(result.candidates, listing, message => warnings.push(`${source.name}: ${message}`), expansionOptions);
   }
   if (source.kind === "builtin" && source.provider === "arbeitnow") {
     const page = run % 3 + 1;
@@ -259,7 +264,10 @@ export async function fetchConfiguredSource(
       return jobs;
     }
   }
-  return expandSearchListings(await listing(source.url, `custom:${source.id}`), listing, message => warnings.push(`${source.name}: ${message}`));
+  const candidates = await listing(source.url, `custom:${source.id}`);
+  const expanded = await expandSearchListings(candidates, listing, message => warnings.push(`${source.name}: ${message}`), expansionOptions);
+  progress.cursors[String(source.id)] = { signature, run: run + 1 };
+  return expanded;
 }
 
 export type DiscoveryCriteria = {

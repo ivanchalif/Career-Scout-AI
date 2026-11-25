@@ -9,10 +9,18 @@ export async function expandSearchListings(
   candidates: OnlineJobCandidate[],
   fetchListing: FetchListing,
   warn: (message: string) => void,
+  options: { run?: number; onDeferred?: (pages: number) => void } = {},
 ): Promise<OnlineJobCandidate[]> {
   const result: OnlineJobCandidate[] = [];
   const visited = new Set<string>();
-  let requests = 0;
+  const boards = [...new Set(candidates.filter(candidate => jobLinkKind(candidate.url) === "listing")
+    .map(candidate => canonicalizeJobUrl(candidate.url)))];
+  const start = boards.length ? ((options.run ?? 0) * 3) % boards.length : 0;
+  const selected = new Set(Array.from({ length: Math.min(3, boards.length) },
+    (_, offset) => boards[(start + offset) % boards.length]!));
+  // A deliberate request budget is not a source failure. Rotate the selected
+  // boards so stable search results do not permanently starve later pages.
+  if (boards.length > selected.size) options.onDeferred?.(boards.length - selected.size);
   for (const candidate of candidates) {
     if (jobLinkKind(candidate.url) !== "listing") {
       result.push(candidate);
@@ -21,11 +29,7 @@ export async function expandSearchListings(
     const key = canonicalizeJobUrl(candidate.url);
     if (visited.has(key)) continue;
     visited.add(key);
-    if (requests >= 3) {
-      warn("Additional listing pages deferred by the three-page expansion limit.");
-      continue;
-    }
-    requests++;
+    if (!selected.has(key)) continue;
     try {
       const jobs = await fetchListing(candidate.url, candidate.provider);
       result.push(...jobs.filter(job => jobLinkKind(job.url) !== "listing").slice(0, 120));

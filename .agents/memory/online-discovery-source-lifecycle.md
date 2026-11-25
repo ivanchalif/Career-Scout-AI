@@ -15,6 +15,10 @@ For web listings, never apply email-envelope include criteria such as sender all
 
 Treat “San Francisco” and “SF Bay Area” as equivalent locations. HiringCafe URLs are dynamic result pages, not feeds; consume their server-rendered job records through the dedicated adapter.
 
+Deliberate search/expansion request budgets are not source failures. Rotate bounded listing-page selections across runs instead of repeatedly checking only the first pages; continue reporting actual request and extraction failures.
+
+**Why:** A healthy Work at a Startup search was labeled “Some sources failed” solely because it returned more listing pages than the expansion budget allowed.
+
 **Why:** Users need reversible control over noisy sources without losing their saved job history, arbitrary feed URLs create SSRF risk, and silently scraping Google would create an unreliable source. Email senders and alert wording do not exist on direct web jobs and previously rejected every valid result.
 
 **How to apply:** New catalog adapters should use the same lifecycle. Never cascade a source configuration delete into job postings or provenance records. Search adapters should enrich direct job pages before final screening and scoring.

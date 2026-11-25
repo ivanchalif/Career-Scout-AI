@@ -115,6 +115,28 @@ describe("HTML sources and job-list expansion", () => {
     expect(result).toEqual([]);
     expect(fetch).toHaveBeenCalledTimes(3);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("blocked 403"));
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("expansion limit"));
+    expect(warn).toHaveBeenCalledTimes(3);
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("expansion limit"));
+  });
+
+  it("defers excess boards without reporting failures and rotates them next run", async () => {
+    const listings = ["a", "b", "c", "d", "e", "f", "g"].map(company => candidate(`https://jobs.lever.co/${company}`));
+    const direct = candidate("https://example.com/roles/42");
+    const fetch = vi.fn(async (url: string) => [candidate(`${url}/123`)]);
+    const warn = vi.fn();
+    const onDeferred = vi.fn();
+    const first = await expandSearchListings([...listings, listings[0]!, direct], fetch, warn, { run: 0, onDeferred });
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(listings.slice(0, 3).map(job => job.url));
+    expect(first).toHaveLength(4);
+    expect(first).toContainEqual(direct);
+    expect(onDeferred).toHaveBeenCalledExactlyOnceWith(4);
+    fetch.mockClear();
+    await expandSearchListings(listings, fetch, warn, { run: 1 });
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(listings.slice(3, 6).map(job => job.url));
+    fetch.mockClear();
+    await expandSearchListings(listings, fetch, warn, { run: 2 });
+    expect(fetch.mock.calls.map(([url]) => url)).toContain(listings[6]!.url);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(warn).not.toHaveBeenCalled();
   });
 });
