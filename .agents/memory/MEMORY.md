@@ -17,3 +17,4 @@
 - [Mailbox key rotation](mailbox-key-rotation.md) — keep the secret protecting saved IMAP credentials stable, or migrate/reconnect before rotating it.
 - [Dashboard responsiveness](dashboard-performance.md) — duplicate review must not monopolize the API event loop or rerun for score-only refreshes and reason edits.
 - [Login destination](login-destination.md) — default to the dashboard after login, including accounts with an incomplete profile.
+- [Concurrent Vite servers](vite-cache-isolation.md) — preview and fixture servers must not share dependency caches; collisions can cause invalid React hook calls.

@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 // replaced: App, route ownership, query hooks, dialog and controls are real.
 export default defineConfig({
   root: fileURLToPath(new URL("../..", import.meta.url)),
+  // This server runs alongside the real preview with different aliases/plugins.
+  cacheDir: fileURLToPath(new URL("../../node_modules/.vite-e2e", import.meta.url)),
   plugins: [react(), tailwindcss()],
   define: {
     "import.meta.env.VITE_CLERK_PUBLISHABLE_KEY": JSON.stringify("test-only"),

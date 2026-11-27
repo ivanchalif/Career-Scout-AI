@@ -28,6 +28,9 @@ if (!basePath) {
 
 export default defineConfig({
   base: basePath,
+  // The regression server has a different module graph (including auth stubs).
+  // Never let its dependency optimizer replace the live preview's bundles.
+  cacheDir: path.resolve(import.meta.dirname, "node_modules/.vite-web"),
   define: {
     "import.meta.env.VITE_CLERK_PUBLISHABLE_KEY": JSON.stringify(
       process.env.CLERK_PUBLISHABLE_KEY ?? ""
