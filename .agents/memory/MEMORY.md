@@ -18,3 +18,4 @@
 - [Dashboard responsiveness](dashboard-performance.md) — duplicate review must not monopolize the API event loop or rerun for score-only refreshes and reason edits.
 - [Login destination](login-destination.md) — default to the dashboard after login, including accounts with an incomplete profile.
 - [Concurrent Vite servers](vite-cache-isolation.md) — preview and fixture servers must not share dependency caches; collisions can cause invalid React hook calls.
+- [Fake Job company blocking](fake-job-company-blocking.md) — Fake Job dismissals block that company reversibly without changing manual company filters.

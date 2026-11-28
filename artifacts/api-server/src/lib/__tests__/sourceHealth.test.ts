@@ -18,6 +18,12 @@ const health = (jobs: Posting[], runs?: DiscoveryProgress["sourceRuns"]) =>
   buildSourceHealth(source, [source, other], jobs, [], [], null, runs, now);
 
 describe("source health from actual eligible additions", () => {
+  it("does not count jobs hidden by a Fake Job company block as useful additions", () => {
+    const jobs = [job(1, { deletedAt: now, deletedBy: "user" }), job(2), job(3, { company: "Other" })];
+    const stats = buildSourceHealth(source, [source], jobs, [], [{ jobPostingId: 1, kind: "fake_job" }], null,
+      { "1": [{ at: now.toISOString(), addedPostingIds: [2, 3], error: null }] }, now);
+    expect(stats).toMatchObject({ totalAdded: 1, latestSearchAdded: 1 });
+  });
   it("uses yellow for no evidence and does not invent historical per-run counts", () => {
     expect(health([])).toMatchObject({ color: "yellow", label: "Learning", totalAdded: 0, latestSearchAdded: null });
     expect(health([job(1)])).toMatchObject({ color: "yellow", totalAdded: 1, knownPostingDates: 0 });

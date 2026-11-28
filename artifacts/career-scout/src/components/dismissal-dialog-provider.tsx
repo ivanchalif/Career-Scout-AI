@@ -6,6 +6,8 @@ import {
   useSetDismissalReason, useUndoPostingDismissal,
   getListPostingsQueryKey, getListDeletedPostingsQueryKey,
   getGetPostingQueryKey, getGetDashboardSummaryQueryKey,
+  getGetOnlineDiscoverySourcesQueryKey,
+  getGetFilterStatsQueryKey,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +60,8 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
     qc.invalidateQueries({ queryKey: getListDeletedPostingsQueryKey() });
     qc.invalidateQueries({ queryKey: getGetPostingQueryKey(job.id) });
     qc.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+    void qc.invalidateQueries({ queryKey: getGetOnlineDiscoverySourcesQueryKey() });
+    void qc.invalidateQueries({ queryKey: getGetFilterStatsQueryKey() });
   }
 
   async function pick(kind: DismissReason) {
@@ -74,6 +78,10 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
         void qc.invalidateQueries({ queryKey, refetchType: "none" });
       }
       void qc.invalidateQueries({ queryKey: getGetPostingQueryKey(job.id) });
+      // Fake Job changes company-wide visibility, unlike other reason edits.
+      if (kind === "fake_job" || reason === "fake_job") {
+        refresh();
+      }
     } catch {
       setError("Could not save reason. Your job is still dismissed. Try again or choose Not now.");
     }
@@ -99,6 +107,7 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
           <DialogDescription>
             This job is now in Deleted. Would you like to add a reason to help refine future recommendations?
             You can skip this step or undo the dismissal.
+            {" "}Fake Job also blocks this company’s other jobs. Undo or change that reason to remove its block.
           </DialogDescription>
         </DialogHeader>
         {reason && <p className="text-sm text-muted-foreground" role="status">Reason: {reasonLabel(reason)}</p>}

@@ -4,6 +4,7 @@ import { postingFilterReason } from "./postingFilters";
 import { rankCandidate, buildDiscoveryCriteria } from "./onlineDiscovery";
 import { scheduleJobLinkChecks, isConfirmedClosedAvailability } from "./jobLinkHealth";
 import { loadHistoricalDuplicateMatches } from "./dedup";
+import { loadFakeJobCompanies } from "./fakeJobCompanies";
 
 export const POSTING_SORTS = ["recommended", "date-desc", "date-asc", "score-desc", "score-asc", "title-asc", "title-desc", "company-asc", "company-desc"] as const;
 export type PostingListOptions = {
@@ -17,10 +18,11 @@ export type PostingListOptions = {
  */
 export async function getPostingPage(userId: string, options: PostingListOptions) {
   const [profile] = await db.select().from(userProfilesTable).where(eq(userProfilesTable.userId, userId));
+  const visibility = { ...profile, fakeJobCompanies: await loadFakeJobCompanies(userId) };
   const duplicates: Awaited<ReturnType<typeof loadHistoricalDuplicateMatches>> =
     options.archived ? new Map() : await loadHistoricalDuplicateMatches(userId);
   const filterReason = (posting: Parameters<typeof postingFilterReason>[0] & { id: number }) =>
-    postingFilterReason(posting, profile, (duplicates.get(posting.id) ?? []).map((anchor) => ({
+    postingFilterReason(posting, visibility, (duplicates.get(posting.id) ?? []).map((anchor) => ({
       id: anchor.id, title: anchor.title, company: anchor.company,
       status: anchor.deletedAt ? "dismissed" as const : anchor.appliedAt ? "applied" as const : "active" as const,
     })));

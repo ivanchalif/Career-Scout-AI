@@ -21,7 +21,8 @@ vi.mock("@workspace/db", async (importOriginal) => {
         orderBy: async () => state.candidates,
         then: (resolve: (rows: any[]) => unknown, reject: (err: unknown) => unknown) => {
           const rows = table === actual.userProfilesTable || table === actual.onlineDiscoverySourcesTable ? []
-            : projection?.posting ? state.candidates.map(posting => ({ posting, report: null, feedback: null, scoring: null })) : [];
+            : projection?.posting ? state.candidates.map(posting => ({ posting, report: null, feedback: null, scoring: null }))
+            : projection?.company && !projection?.id ? state.postings.filter(p => p.deletedAt && p.dismissalReason === "fake_job").map(p => ({ company: p.company })) : [];
           return Promise.resolve(rows).then(resolve, reject);
         },
       };
@@ -40,6 +41,23 @@ beforeEach(() => {
   state.postings = [posting(1), posting(2, { appliedAt: new Date() }), posting(3, { title: "Different Product Manager", link: null })];
   state.candidates = [state.postings[0], state.postings[2]];
   state.exceptions = new Set();
+});
+
+it("filters other roles at a Fake Job company, including future imports, and releases them after Undo", async () => {
+  state.postings = [
+    posting(1, { deletedAt: new Date(), dismissalReason: "fake_job", title: "Fake role" }),
+    posting(2, { title: "Completely different role", link: "https://example.com/jobs/other" }),
+    posting(3, { company: "Another company", link: "https://elsewhere.test/jobs/3" }),
+  ];
+  state.candidates = state.postings.slice(1);
+  expect((await getPostingPage("owner", { applied: false })).items.map(item => item.posting.id)).toEqual([3]);
+  const filtered = await getPostingPage("owner", { hidden: true });
+  expect(filtered.total).toBe(1);
+  expect(filtered.items[0]?.filterReason).toMatchObject({ byCompany: true });
+  expect(filtered.items[0]?.filterReason?.companyReason).toContain("Fake Job");
+  state.postings[0].deletedAt = null;
+  state.postings[0].dismissalReason = null;
+  expect((await getPostingPage("owner", { applied: false })).total).toBe(2);
 });
 describe("paginated dashboard duplicate filtering", () => {
   it("filters Workday redirect destinations, not just the saved aggregator link", async () => {

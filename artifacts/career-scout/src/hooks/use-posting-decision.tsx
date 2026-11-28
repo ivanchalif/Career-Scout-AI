@@ -8,6 +8,8 @@ import {
   getListDeletedPostingsQueryKey,
   getGetPostingQueryKey,
   getGetDashboardSummaryQueryKey,
+  getGetOnlineDiscoverySourcesQueryKey,
+  getGetFilterStatsQueryKey,
 } from "@workspace/api-client-react";
 import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
@@ -43,6 +45,10 @@ export function usePostingDecision() {
         removePostingFromCache(old, id),
       );
       refreshAll(qc, id);
+      if (reason === "fake_job") {
+        void qc.invalidateQueries({ queryKey: getGetOnlineDiscoverySourcesQueryKey() });
+        void qc.invalidateQueries({ queryKey: getGetFilterStatsQueryKey() });
+      }
       if (reason === "duplicate") {
         toast({
           title: "Flagged as duplicate",
@@ -69,6 +75,8 @@ export function usePostingDecision() {
     try {
       await undoDismissM.mutateAsync({ id, data: { undoToken } });
       refreshAll(qc, id);
+      void qc.invalidateQueries({ queryKey: getGetOnlineDiscoverySourcesQueryKey() });
+      void qc.invalidateQueries({ queryKey: getGetFilterStatsQueryKey() });
       toast({ title: "Job restored", duration: 3000 });
     } catch {
       toast({ title: "Could not undo", description: "Please try again.", variant: "destructive" });

@@ -2,9 +2,21 @@ import { bayAreaFilterReason } from "./bayAreaFilter";
 import { isHiddenByWorkday } from "./workdayFilter";
 
 export type PostingVisibility = {
+  fakeJobCompanies?: string[];
   companyFilterSettings?: { mode: string; companies: string[]; excludeWorkday?: boolean; bayAreaNonRemoteOnly?: boolean } | null;
   titleExcludeKeywords?: string[] | null;
 };
+export function companyBlockKey(company: string): string {
+  return company.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+export function fakeJobCompanyMatch(company: string, blocked: string[] = []): string | undefined {
+  const key = companyBlockKey(company);
+  return key ? blocked.find(entry => companyBlockKey(entry) === key) : undefined;
+}
+export function fakeJobCompanies(postings: Array<{ company: string; deletedAt?: unknown; dismissalReason?: string | null }>): string[] {
+  return [...new Set(postings.filter(p => p.deletedAt && p.dismissalReason === "fake_job" && companyBlockKey(p.company))
+    .map(p => p.company))];
+}
 export type DuplicateFilterMatch = { id: number; title: string; company: string; status: "applied" | "dismissed" | "active" };
 export function postingFilterReason(
   posting: { title: string; company: string; link?: string | null; location?: string | null; remoteType?: string | null;
@@ -13,9 +25,11 @@ export function postingFilterReason(
   duplicateMatches: DuplicateFilterMatch[] = [],
 ) {
   const settings = profile?.companyFilterSettings;
+  const fakeCompany = fakeJobCompanyMatch(posting.company, profile?.fakeJobCompanies);
   const matchedCompany = settings?.companies.find((entry) =>
     posting.company.toLowerCase().includes(entry.toLowerCase()) || entry.toLowerCase().includes(posting.company.toLowerCase()));
-  const companyReason = settings?.mode === "include" && !matchedCompany ? "Not in allowlist"
+  const companyReason = fakeCompany ? `Company blocked by Fake Job dismissal: "${fakeCompany}"`
+    : settings?.mode === "include" && !matchedCompany ? "Not in allowlist"
     : settings?.mode === "exclude" && matchedCompany ? `Excluded: "${matchedCompany}"` : null;
   const titleReasons = (profile?.titleExcludeKeywords ?? []).filter((keyword) => posting.title.toLowerCase().includes(keyword.toLowerCase()));
   const locationReason = bayAreaFilterReason(posting, settings);

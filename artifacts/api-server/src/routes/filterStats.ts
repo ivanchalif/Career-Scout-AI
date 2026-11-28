@@ -2,6 +2,8 @@ import { Router, type IRouter } from "express";
 import { eq, desc, sql, gte, lte, and } from "drizzle-orm";
 import { db, userProfilesTable, syncEventsTable } from "@workspace/db";
 import { requireAuth } from "../middlewares/requireAuth";
+import { loadFakeJobCompanies } from "../lib/fakeJobCompanies";
+import { fakeJobCompanyMatch } from "../lib/postingFilters";
 
 const router: IRouter = Router();
 
@@ -70,17 +72,24 @@ router.get("/filter-stats", requireAuth, async (req, res): Promise<void> => {
       COUNT(*)                                          AS raw_active,
       COUNT(*) FILTER (WHERE ${hiddenByCompanySql})     AS hidden_by_company,
       COUNT(*) FILTER (WHERE ${titleMatchSql})          AS hidden_by_title,
-      COUNT(*) FILTER (WHERE ${hiddenByEitherSql})      AS hidden_total
+      COUNT(*) FILTER (WHERE ${hiddenByEitherSql})      AS hidden_total,
+      json_agg(json_build_object(
+        'company', company, 'byCompany', (${hiddenByCompanySql}),
+        'byTitle', (${titleMatchSql})
+      )) AS visibility_rows
     FROM job_postings
     WHERE user_id = '${safeId}'
       AND deleted_at IS NULL AND closed_at IS NULL AND applied_at IS NULL
   `));
 
   const row = statsResult.rows[0] as Record<string, unknown>;
+  const blockedCompanies = await loadFakeJobCompanies(userId);
+  const visibilityRows = (row.visibility_rows ?? []) as Array<{ company: string; byCompany: boolean; byTitle: boolean }>;
+  const companyBlockedRows = visibilityRows.filter(posting => fakeJobCompanyMatch(posting.company, blockedCompanies));
   const rawActive       = Number(row.raw_active ?? 0);
-  const hiddenByCompany = Number(row.hidden_by_company ?? 0);
+  const hiddenByCompany = Number(row.hidden_by_company ?? 0) + companyBlockedRows.filter(posting => !posting.byCompany).length;
   const hiddenByTitle   = Number(row.hidden_by_title ?? 0);
-  const hiddenTotal     = Number(row.hidden_total ?? 0);
+  const hiddenTotal     = Number(row.hidden_total ?? 0) + companyBlockedRows.filter(posting => !posting.byCompany && !posting.byTitle).length;
 
   // Parse optional date range params
   const fromStr = typeof req.query.from === "string" ? req.query.from : undefined;
