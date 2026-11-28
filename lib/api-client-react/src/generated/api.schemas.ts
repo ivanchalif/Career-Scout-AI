@@ -240,6 +240,7 @@ export const PostingFeedbackKind = {
   duplicate: "duplicate",
   wrong_domain: "wrong_domain",
   too_junior: "too_junior",
+  fake_job: "fake_job",
   more_like_this: "more_like_this",
 } as const;
 
@@ -323,6 +324,7 @@ export const PostingFeedbackInputKind = {
   duplicate: "duplicate",
   wrong_domain: "wrong_domain",
   too_junior: "too_junior",
+  fake_job: "fake_job",
   more_like_this: "more_like_this",
 } as const;
 
@@ -345,6 +347,7 @@ export const PostingDismissalInputReason = {
   duplicate: "duplicate",
   wrong_domain: "wrong_domain",
   too_junior: "too_junior",
+  fake_job: "fake_job",
 } as const;
 
 export interface PostingDismissalInput {
@@ -369,6 +372,7 @@ export const DismissalReasonInputReason = {
   duplicate: "duplicate",
   wrong_domain: "wrong_domain",
   too_junior: "too_junior",
+  fake_job: "fake_job",
 } as const;
 
 export interface DismissalReasonInput {

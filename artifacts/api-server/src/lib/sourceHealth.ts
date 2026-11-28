@@ -55,7 +55,7 @@ export function buildSourceHealth(
   const recent = attributed.filter(posting => new Date(posting.createdAt).getTime() >= cutoff);
   const kinds = new Map(feedback.map(row => [row.jobPostingId, row.kind]));
   const applied = recent.filter(posting => posting.appliedAt != null).length;
-  const negative = new Set(["not_my_role", "wrong_location", "already_closed", "workday", "duplicate", "wrong_domain", "too_junior"]);
+  const negative = new Set(["not_my_role", "wrong_location", "already_closed", "workday", "duplicate", "wrong_domain", "too_junior", "fake_job"]);
   const dismissed = recent.filter(posting => !posting.appliedAt && posting.deletedAt != null && (
     ["user", "manual", "duplicate"].includes(posting.deletedBy ?? "") ||
     posting.deletedBy == null && negative.has(kinds.get(posting.id) ?? "")

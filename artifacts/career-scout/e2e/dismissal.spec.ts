@@ -145,6 +145,7 @@ test("distinct-job comparison save failure preserves the suggestion and allows r
 // Independent contract: deriving this from the renderer's array would allow a
 // deleted option or incorrect label to silently shrink the coverage.
 const expectedReasons = [
+  { kind: "fake_job", label: "Fake Job" },
   { kind: "duplicate", label: "Flag as duplicate" },
   { kind: "already_closed", label: "Mark as closed" },
   { kind: "not_my_role", label: "Not my role" },

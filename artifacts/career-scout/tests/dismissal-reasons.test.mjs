@@ -5,6 +5,7 @@ import { dismissReasons, reasonLabel } from "../src/lib/dismissal-reasons.ts";
 
 test("all dismissal choices have one uniform order and label", () => {
   assert.deepEqual(dismissReasons, [
+    { kind: "fake_job", label: "Fake Job" },
     { kind: "duplicate", label: "Flag as duplicate" },
     { kind: "already_closed", label: "Mark as closed" },
     { kind: "not_my_role", label: "Not my role" },
