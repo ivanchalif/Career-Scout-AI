@@ -1328,6 +1328,7 @@ export default function DashboardPage() {
                   data-testid="discovery-schedule-select"
                 >
                   <option value="manual">Manually</option>
+                  <option value="3">Every 3 hours</option>
                   <option value="12">Every 12 hours</option>
                   <option value="24">Daily</option>
                   <option value="72">Every 3 days</option>
