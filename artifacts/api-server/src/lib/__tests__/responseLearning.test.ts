@@ -11,13 +11,12 @@ const example = (kind: string, company = "Past Company", overrides: Partial<Resp
 });
 
 describe("learning from job responses", () => {
-  it("learns explicitly junior scope without excluding imports or penalizing senior and unknown scope", () => {
+  it("leaves title-only junior scope neutral until full-posting evidence is available", () => {
     const history = [example("too_junior", "One", { title: "Junior Product Manager" }),
       example("too_junior", "Two", { title: "Junior Product Manager" })];
     const result = evaluateResponses({ ...candidate, title: "Junior Product Manager" }, history);
-    expect(result).toMatchObject({ adjustment: -12, suppress: false });
-    expect(result.reasons[0]).toContain("2 independent responses");
-    expect(result.reasons[0]).toContain("Too junior");
+    expect(result).toMatchObject({ adjustment: 0, suppress: false });
+    expect(result.reasons).toEqual([]);
     for (const title of ["Senior Product Manager", "Product Manager", "Director of Product Management",
       "Senior Associate Product Manager", "Junior Software Engineer"]) {
       expect(evaluateResponses({ ...candidate, title }, history)).toMatchObject({ adjustment: 0, suppress: false });
@@ -30,13 +29,12 @@ describe("learning from job responses", () => {
     ])).toMatchObject({ adjustment: 0, suppress: false });
   });
 
-  it("requires related roles with the same unambiguous, explicit title domain", () => {
+  it("does not use title-domain keywords as a substitute for full-posting evidence", () => {
     const history = [example("wrong_domain", "One", { title: "Product Manager Cybersecurity" }),
       example("wrong_domain", "Two", { title: "Product Manager Cybersecurity" })];
     const result = evaluateResponses({ ...candidate, title: "Product Manager Cybersecurity" }, history);
-    expect(result).toMatchObject({ adjustment: -12, suppress: false });
-    expect(result.reasons[0]).toContain("cybersecurity");
-    expect(result.reasons[0]).toContain("Wrong domain");
+    expect(result).toMatchObject({ adjustment: 0, suppress: false });
+    expect(result.reasons).toEqual([]);
     for (const title of ["Product Manager", "Product Manager Healthcare", "Cybersecurity Engineer",
       "Product Manager Healthcare and Cybersecurity"]) {
       expect(evaluateResponses({ ...candidate, title }, history)).toMatchObject({ adjustment: 0, suppress: false });
@@ -53,11 +51,11 @@ describe("learning from job responses", () => {
     const job = { ...candidate, title: "Junior Product Manager" };
     const history = Array.from({ length: 10 }, (_, i) =>
       example("too_junior", `Company ${i}`, { title: job.title }));
-    expect(evaluateResponses(job, history)).toMatchObject({ adjustment: -20, suppress: false });
-    expect(evaluateResponses(job, [history[0], { ...history[0], link: "https://mirror.example/jobs/1" }]).adjustment).toBe(-6);
+    expect(evaluateResponses(job, history)).toMatchObject({ adjustment: 0, suppress: false });
+    expect(evaluateResponses(job, [history[0], { ...history[0], link: "https://mirror.example/jobs/1" }]).adjustment).toBe(0);
     expect(evaluateResponses(job, [example("dismissed", "One", { title: job.title })]).adjustment).toBe(0);
-    expect(evaluateResponses(job, [history[0], example("applied", "Positive", { title: job.title })]).adjustment).toBe(2);
-    expect(evaluateResponses(job, [{ ...history[0], at: "2020-01-01" }], Date.UTC(2026, 10, 1)).adjustment).toBe(-1);
+    expect(evaluateResponses(job, [history[0], example("applied", "Positive", { title: job.title })]).adjustment).toBe(8);
+    expect(evaluateResponses(job, [{ ...history[0], at: "2020-01-01" }], Date.UTC(2026, 10, 1)).adjustment).toBe(0);
     expect(evaluateResponses(job, []).reasons).toEqual([]);
   });
 

@@ -28,6 +28,8 @@ function fixture({ fail = false } = {}) {
     getListDeletedPostingsQueryKey: () => ["/api/postings/deleted"],
     getGetPostingQueryKey: id => ["/api/postings", id],
     getGetDashboardSummaryQueryKey: () => ["/api/dashboard/summary"],
+    getGetOnlineDiscoverySourcesQueryKey: () => ["/api/online-discovery/sources"],
+    getGetFilterStatsQueryKey: () => ["/api/filter-stats"],
   };
   const mocks = {
     "@tanstack/react-query": { useQueryClient: () => ({

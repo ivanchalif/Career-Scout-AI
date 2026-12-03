@@ -8,6 +8,120 @@
 import * as zod from "zod";
 
 /**
+ * @summary Ask an optional question about an unclear dismissal
+ */
+
+export const GetDismissalClarificationParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const GetDismissalClarificationResponse = zod.object({
+  id: zod.number(),
+  reason: zod.string(),
+  feedbackAt: zod.coerce.date(),
+  question: zod
+    .object({
+      contextKey: zod.string(),
+      prompt: zod.string(),
+      choices: zod.array(
+        zod.object({
+          value: zod.string(),
+          label: zod.string(),
+        }),
+      ),
+    })
+    .nullable(),
+  answer: zod
+    .object({
+      status: zod.enum(["pending", "answered", "skipped"]),
+      reason: zod.string(),
+      choice: zod.string().optional(),
+      note: zod.string().nullish(),
+      answeredAt: zod.coerce.date().optional(),
+    })
+    .nullable(),
+});
+
+/**
+ * @summary Answer or skip a dismissal clarification
+ */
+
+export const SaveDismissalClarificationParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const saveDismissalClarificationBodyContextKeyMax = 64;
+
+export const saveDismissalClarificationBodyChoiceMax = 100;
+
+export const saveDismissalClarificationBodyNoteMax = 500;
+
+export const SaveDismissalClarificationBody = zod.object({
+  contextKey: zod
+    .string()
+    .min(1)
+    .max(saveDismissalClarificationBodyContextKeyMax),
+  feedbackAt: zod.coerce.date(),
+  choice: zod.string().max(saveDismissalClarificationBodyChoiceMax).optional(),
+  skip: zod.boolean().optional(),
+  note: zod.string().max(saveDismissalClarificationBodyNoteMax).optional(),
+});
+
+export const SaveDismissalClarificationResponse = zod.object({
+  id: zod.number(),
+  reason: zod.string(),
+  feedbackAt: zod.coerce.date(),
+  question: zod
+    .object({
+      contextKey: zod.string(),
+      prompt: zod.string(),
+      choices: zod.array(
+        zod.object({
+          value: zod.string(),
+          label: zod.string(),
+        }),
+      ),
+    })
+    .nullable(),
+  answer: zod
+    .object({
+      status: zod.enum(["pending", "answered", "skipped"]),
+      reason: zod.string(),
+      choice: zod.string().optional(),
+      note: zod.string().nullish(),
+      answeredAt: zod.coerce.date().optional(),
+    })
+    .nullable(),
+});
+
+/**
+ * @summary Get scope and domain learning settings
+ */
+export const GetRoleLearningResponse = zod.object({
+  enabled: zod.boolean(),
+  resetAt: zod.coerce.date().nullable(),
+  minimumExamples: zod.number(),
+  confidence: zod.number(),
+  maxAdjustment: zod.number(),
+});
+
+/**
+ * @summary Enable, disable, or reset scope and domain learning
+ */
+export const UpdateRoleLearningBody = zod.object({
+  enabled: zod.boolean().optional(),
+  reset: zod.boolean().optional(),
+});
+
+export const UpdateRoleLearningResponse = zod.object({
+  enabled: zod.boolean(),
+  resetAt: zod.coerce.date().nullable(),
+  minimumExamples: zod.number(),
+  confidence: zod.number(),
+  maxAdjustment: zod.number(),
+});
+
+/**
  * Returns server health status
  * @summary Health check
  */
@@ -232,6 +346,14 @@ export const ListPostingsResponseItem = zod.object({
         "Bounded response-based ranking adjustment, separate from the AI fit score",
       ),
     preferenceReasons: zod.array(zod.string()).optional(),
+    rolePreference: zod
+      .object({
+        status: zod.enum(["pending", "uncertain", "current", "disabled"]),
+        adjustment: zod.number(),
+        reasons: zod.array(zod.string()),
+        updatedAt: zod.coerce.date(),
+      })
+      .nullish(),
     closedAt: zod.coerce.date().nullish(),
     createdAt: zod.coerce.date(),
   }),
@@ -438,6 +560,14 @@ export const GetPostingPageResponse = zod.object({
             "Bounded response-based ranking adjustment, separate from the AI fit score",
           ),
         preferenceReasons: zod.array(zod.string()).optional(),
+        rolePreference: zod
+          .object({
+            status: zod.enum(["pending", "uncertain", "current", "disabled"]),
+            adjustment: zod.number(),
+            reasons: zod.array(zod.string()),
+            updatedAt: zod.coerce.date(),
+          })
+          .nullish(),
         closedAt: zod.coerce.date().nullish(),
         createdAt: zod.coerce.date(),
       }),
@@ -590,6 +720,14 @@ export const ListDeletedPostingsResponseItem = zod.object({
         "Bounded response-based ranking adjustment, separate from the AI fit score",
       ),
     preferenceReasons: zod.array(zod.string()).optional(),
+    rolePreference: zod
+      .object({
+        status: zod.enum(["pending", "uncertain", "current", "disabled"]),
+        adjustment: zod.number(),
+        reasons: zod.array(zod.string()),
+        updatedAt: zod.coerce.date(),
+      })
+      .nullish(),
     closedAt: zod.coerce.date().nullish(),
     createdAt: zod.coerce.date(),
   }),
@@ -746,6 +884,14 @@ export const GetPostingResponse = zod.object({
         "Bounded response-based ranking adjustment, separate from the AI fit score",
       ),
     preferenceReasons: zod.array(zod.string()).optional(),
+    rolePreference: zod
+      .object({
+        status: zod.enum(["pending", "uncertain", "current", "disabled"]),
+        adjustment: zod.number(),
+        reasons: zod.array(zod.string()),
+        updatedAt: zod.coerce.date(),
+      })
+      .nullish(),
     closedAt: zod.coerce.date().nullish(),
     createdAt: zod.coerce.date(),
   }),
@@ -1041,6 +1187,14 @@ export const UndoPostingDismissalResponse = zod.object({
         "Bounded response-based ranking adjustment, separate from the AI fit score",
       ),
     preferenceReasons: zod.array(zod.string()).optional(),
+    rolePreference: zod
+      .object({
+        status: zod.enum(["pending", "uncertain", "current", "disabled"]),
+        adjustment: zod.number(),
+        reasons: zod.array(zod.string()),
+        updatedAt: zod.coerce.date(),
+      })
+      .nullish(),
     closedAt: zod.coerce.date().nullish(),
     createdAt: zod.coerce.date(),
   }),
@@ -2024,6 +2178,14 @@ export const GetDashboardSummaryResponse = zod.object({
             "Bounded response-based ranking adjustment, separate from the AI fit score",
           ),
         preferenceReasons: zod.array(zod.string()).optional(),
+        rolePreference: zod
+          .object({
+            status: zod.enum(["pending", "uncertain", "current", "disabled"]),
+            adjustment: zod.number(),
+            reasons: zod.array(zod.string()),
+            updatedAt: zod.coerce.date(),
+          })
+          .nullish(),
         closedAt: zod.coerce.date().nullish(),
         createdAt: zod.coerce.date(),
       }),

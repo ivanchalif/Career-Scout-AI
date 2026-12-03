@@ -1,3 +1,5 @@
+export type { FeedbackClarification } from "./feedbackClarificationTypes";
+export type { RoleEvidence, RoleFact, RolePreference, RoleLearningSettings } from "./roleLearningTypes";
 export * from "./userProfiles";
 export * from "./jobPostings";
 export * from "./jobPostingFeedback";

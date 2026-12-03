@@ -25,6 +25,77 @@ tags:
   - name: onlineDiscovery
     description: Profile-matched online job discovery
 paths:
+  /postings/{id}/dismissal-clarification:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      operationId: getDismissalClarification
+      tags: [postings]
+      summary: Ask an optional question about an unclear dismissal
+      responses:
+        "200":
+          description: Question and any saved answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DismissalClarificationState"
+        "404": { description: Dismissed job not found }
+    put:
+      operationId: saveDismissalClarification
+      tags: [postings]
+      summary: Answer or skip a dismissal clarification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DismissalClarificationInput"
+      responses:
+        "200":
+          description: Saved clarification without changing dismissal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DismissalClarificationState"
+        "400": { description: Invalid answer }
+        "404": { description: Job not found }
+        "409": { description: "Reason, posting or dismissal changed" }
+  /role-learning:
+    get:
+      operationId: getRoleLearning
+      tags: [profile]
+      summary: Get scope and domain learning settings
+      responses:
+        "200":
+          description: Current settings and evidence thresholds
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleLearningSettings"
+    put:
+      operationId: updateRoleLearning
+      tags: [profile]
+      summary: Enable, disable, or reset scope and domain learning
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleLearningUpdate"
+      responses:
+        "200":
+          description: Saved settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleLearningSettings"
+        "400":
+          description: Invalid settings
+        "404":
+          description: Profile not found
   /healthz:
     get:
       operationId: healthCheck
@@ -1243,6 +1314,72 @@ paths:
 
 components:
   schemas:
+    DismissalClarificationChoice:
+      type: object
+      required: [value, label]
+      properties:
+        value: { type: string }
+        label: { type: string }
+    DismissalClarificationQuestion:
+      type: ["object", "null"]
+      required: [contextKey, prompt, choices]
+      properties:
+        contextKey: { type: string }
+        prompt: { type: string }
+        choices:
+          type: array
+          items: { $ref: "#/components/schemas/DismissalClarificationChoice" }
+    DismissalClarificationAnswer:
+      type: ["object", "null"]
+      required: [status, reason]
+      properties:
+        status: { type: string, enum: [pending, answered, skipped] }
+        reason: { type: string }
+        choice: { type: string }
+        note: { type: ["string", "null"] }
+        answeredAt: { type: string, format: date-time }
+    DismissalClarificationState:
+      type: object
+      required: [id, reason, feedbackAt, question, answer]
+      properties:
+        id: { type: integer }
+        reason: { type: string }
+        feedbackAt: { type: string, format: date-time }
+        question: { $ref: "#/components/schemas/DismissalClarificationQuestion" }
+        answer: { $ref: "#/components/schemas/DismissalClarificationAnswer" }
+    DismissalClarificationInput:
+      type: object
+      required: [contextKey, feedbackAt]
+      properties:
+        contextKey: { type: string, minLength: 1, maxLength: 64 }
+        feedbackAt: { type: string, format: date-time }
+        choice: { type: string, maxLength: 100 }
+        skip: { type: boolean }
+        note: { type: string, maxLength: 500 }
+    RoleLearningSettings:
+      type: object
+      required: [enabled, resetAt, minimumExamples, confidence, maxAdjustment]
+      properties:
+        enabled: { type: boolean }
+        resetAt: { type: ["string", "null"], format: date-time }
+        minimumExamples: { type: integer }
+        confidence: { type: number }
+        maxAdjustment: { type: integer }
+    RoleLearningUpdate:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        reset: { type: boolean }
+    RolePreference:
+      type: ["object", "null"]
+      required: [status, adjustment, reasons, updatedAt]
+      properties:
+        status: { type: string, enum: [pending, uncertain, current, disabled] }
+        adjustment: { type: integer }
+        reasons:
+          type: array
+          items: { type: string }
+        updatedAt: { type: string, format: date-time }
     HealthStatus:
       type: object
       properties:
@@ -1509,6 +1646,8 @@ components:
         preferenceReasons:
           type: array
           items: { type: string }
+        rolePreference:
+          $ref: "#/components/schemas/RolePreference"
         closedAt:
           type: ["string", "null"]
           format: date-time

@@ -253,8 +253,8 @@ describe("reversible posting dismissals", () => {
     expect(tx.update).not.toHaveBeenCalled();
   });
 
-  it("keeps the original snapshot through multiple reason changes and restores its exact timestamp on Undo", async () => {
-    const original = { kind: "more_like_this", createdAt: new Date("2024-11-10T11:12:13.000Z") };
+  it.each([null, { status: "answered" as const, reason: "wrong_domain", choice: "domain:ai" }])("keeps the original snapshot and clarification through reason changes and Undo (%#)", async clarification => {
+    const original = { kind: clarification ? "wrong_domain" : "more_like_this", createdAt: new Date("2024-11-10T11:12:13.000Z"), ...(clarification ? { clarification } : {}) };
     const updateValues: Record<string, unknown>[] = [];
     makeTransaction([[activePosting], [original]], { updateValues });
     const app = await makeApp();
@@ -264,6 +264,7 @@ describe("reversible posting dismissals", () => {
     const storedPosting = { ...activePosting, ...updateValues[0] };
     expect(storedPosting.dismissalPreviousFeedback).toEqual({
       kind: original.kind, createdAt: original.createdAt.toISOString(),
+      ...(clarification ? { clarification } : {}),
     });
 
     for (const kind of ["not_my_role", "already_closed", "duplicate"]) {
@@ -297,7 +298,7 @@ describe("reversible posting dismissals", () => {
     expect(undone.status).toBe(200);
     expect(undone.body.feedback).toEqual({ kind: original.kind, createdAt: original.createdAt.toISOString() });
     expect(feedbackWrites).toEqual([{
-      userId: "owner-7", jobPostingId: 7, kind: original.kind, createdAt: original.createdAt,
+      userId: "owner-7", jobPostingId: 7, kind: original.kind, createdAt: original.createdAt, clarification,
     }]);
     expect(restoreWrites[0]).toMatchObject({
       deletedAt: null, dismissalUndoToken: null, dismissalPreviousFeedback: null,

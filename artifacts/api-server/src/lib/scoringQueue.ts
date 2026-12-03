@@ -21,6 +21,7 @@ export async function enqueueScoring(postingId: number, userId: string, forcePar
         requestedAt: now,
         generation: sql`${scoringJobsTable.generation} + 1`,
         forceParse: sql`${scoringJobsTable.forceParse} or ${forceParse}`,
+        learningOnly: false,
         // A running lease is never stolen. The worker notices the newer request.
         status: sql`case when ${scoringJobsTable.status} = 'running' then 'running' else 'queued' end`,
         attempts: sql`case when ${scoringJobsTable.status} = 'running' then ${scoringJobsTable.attempts} else 0 end`,
@@ -40,7 +41,7 @@ export async function drainScoringQueue(): Promise<void> {
         select posting_id, user_id from scoring_jobs
         where (status = 'queued' and run_after <= now())
            or (status = 'running' and locked_until < now())
-        order by attempts, requested_at
+        order by learning_only, attempts, requested_at
         for update skip locked limit 1
       )
       update scoring_jobs j set status = 'running', attempts = j.attempts + 1,
@@ -49,20 +50,35 @@ export async function drainScoringQueue(): Promise<void> {
       returning j.*
     `);
     const job = result.rows[0] as {
-      posting_id: number; user_id: string; attempts: number; force_parse: boolean; generation: number;
+      posting_id: number; user_id: string; attempts: number; force_parse: boolean; generation: number; learning_only: boolean;
     } | undefined;
     if (!job) return;
     try {
       const { jobPostingsTable } = await import("@workspace/db");
       const [posting] = await db.select().from(jobPostingsTable)
         .where(and(eq(jobPostingsTable.id, job.posting_id), eq(jobPostingsTable.userId, job.user_id)));
-      if (posting && !posting.deletedAt && !posting.closedAt) {
+      if (posting && !job.learning_only && !posting.deletedAt && !posting.closedAt) {
         if (posting.link && !posting.availabilityCheckedAt) await checkJobLink(posting);
         const [current] = await db.select({ closedAt: jobPostingsTable.closedAt, deletedAt: jobPostingsTable.deletedAt })
           .from(jobPostingsTable).where(and(eq(jobPostingsTable.id, job.posting_id), eq(jobPostingsTable.userId, job.user_id)));
         if (current && !current.closedAt && !current.deletedAt) {
           const { scorePosting } = await import("./scoringService");
           await scorePosting(job.posting_id, job.user_id, { forceParse: job.force_parse });
+        }
+      }
+      if (posting) {
+        try {
+          const { enrichRoleEvidence } = await import("./roleLearningService");
+          await enrichRoleEvidence(job.posting_id, job.user_id);
+        } catch (err) {
+          // Fit already succeeded: retry enrichment only, never rewrite fit reports on its behalf.
+          await db.execute(sql`update scoring_jobs set learning_only = true
+            where user_id = ${job.user_id} and posting_id = ${job.posting_id} and generation = ${job.generation}`);
+          if (job.attempts >= MAX_ATTEMPTS) {
+            const { markRoleEvidenceUnavailable } = await import("./roleLearningService");
+            await markRoleEvidenceUnavailable(job.posting_id, job.user_id);
+          }
+          throw err;
         }
       }
       await db.execute(sql`update scoring_jobs set

@@ -39,7 +39,7 @@ export async function getPostingPage(userId: string, options: PostingListOptions
   if (options.minFitScore != null) conditions.push(sql`${r.fitScore} >= ${options.minFitScore}`);
   const score = sql`coalesce(${r.fitScore}, -1)`;
   const order = {
-    recommended: desc(sql`coalesce(${r.fitScore}, 0) + ${p.preferenceAdjustment}`),
+    recommended: desc(sql`coalesce(${r.fitScore}, 0) + greatest(-20, least(12, ${p.preferenceAdjustment} + coalesce((${p.rolePreference}->>'adjustment')::integer, 0)))`),
     "date-desc": desc(p.createdAt), "date-asc": asc(p.createdAt),
     "score-desc": desc(score), "score-asc": asc(sql`coalesce(${r.fitScore}, 101)`),
     "title-asc": asc(p.title), "title-desc": desc(p.title),

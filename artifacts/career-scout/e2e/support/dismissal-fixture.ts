@@ -44,6 +44,25 @@ export const test = base.extend<{ dismissal: DismissalFixture }>({
 export { expect };
 
 class DismissalFixture {
+  clarificationAnswer: Record<string, unknown> | null = null;
+  failClarificationSave = false;
+  readonly clarificationSaves: Record<string, unknown>[] = [];
+  get clarification() {
+    const reason = this.item.feedback?.kind ?? "";
+    const choices = reason === "wrong_domain"
+      ? [{ value: "domain:healthcare", label: "Product/customer domain: healthcare" }, { value: "domain:ai", label: "Product/customer domain: ai" }]
+      : reason === "too_junior" ? [{ value: "scope:ownership", label: "Too little ownership" }]
+      : reason === "not_my_role" ? [{ value: "function:engineering", label: "engineering" }]
+      : [{ value: "location:commute", label: "The office location or commute" }];
+    return {
+      id: this.id, reason, feedbackAt: this.item.feedback?.createdAt,
+      question: { contextKey: `${reason}:${this.item.feedback?.createdAt}`, prompt: "Which part of this role was the mismatch?",
+        choices: [...choices, { value: "only_this_job", label: "Only this job; don't generalize" }, { value: "other", label: "Something else" }] },
+      answer: this.clarificationAnswer ?? { status: "pending", reason },
+    };
+  }
+  roleLearning = { enabled: true, resetAt: null as string | null, minimumExamples: 3, confidence: 0.85, maxAdjustment: 6 };
+  readonly roleLearningSaves: Record<string, unknown>[] = [];
   gmailConnected = false;
   profile = {
     skills: [], experienceHistory: [], education: "", remotePreference: "remote",
@@ -105,6 +124,8 @@ class DismissalFixture {
     }
     if (method === "GET") {
       switch (path) {
+        case "/api/role-learning": return json(this.roleLearning);
+        case `/api/postings/${this.id}/dismissal-clarification`: return json(this.clarification);
         case "/api/postings/page": {
           const items = searchParams?.get("archived") === "true"
             ? (this.item.posting.deletedAt ? [this.item] : [])
@@ -144,6 +165,16 @@ class DismissalFixture {
         default: return null;
       }
     }
+    if (method === "PUT" && path === "/api/role-learning") {
+      this.roleLearningSaves.push(structuredClone(body ?? {}));
+      if (typeof body?.enabled === "boolean") this.roleLearning.enabled = body.enabled;
+      if (body?.reset) this.roleLearning.resetAt = new Date().toISOString();
+      this.item.posting.rolePreference = {
+        status: this.roleLearning.enabled ? "pending" : "disabled",
+        adjustment: 0, reasons: [], updatedAt: new Date().toISOString(),
+      };
+      return json(this.roleLearning);
+    }
     if (method === "PUT" && path === "/api/profile") {
       this.profileSaves.push(structuredClone(body ?? {}));
       if (this.failProfileSave) {
@@ -167,9 +198,18 @@ class DismissalFixture {
       this.pairSaved = true;
       return { status: 204 };
     }
+    if (method === "PUT" && path === `/api/postings/${this.id}/dismissal-clarification`) {
+      if (this.failClarificationSave) { this.failClarificationSave = false; return json({ error: "Test save failed" }, 500); }
+      if (!body || !this.item.posting.deletedAt || body.feedbackAt !== this.clarification.feedbackAt || body.contextKey !== this.clarification.question.contextKey) return json({ error: "Stale answer" }, 409);
+      this.clarificationSaves.push(body);
+      this.clarificationAnswer = { status: body.skip ? "skipped" : "answered", reason: this.item.feedback?.kind,
+        ...(body.skip ? {} : { choice: body.choice, note: body.note ?? null }), answeredAt: new Date().toISOString() };
+      return json(this.clarification);
+    }
     const action = path.replace(`/api/postings/${this.id}/`, "") as Action;
     if (!["dismiss", "dismissal-reason", "undo-dismissal"].includes(action)) return null;
     if (method !== (action === "dismissal-reason" ? "PUT" : "POST")) return null;
+    this.clarificationAnswer = null;
     this.mutations.push({ action, body: structuredClone(body ?? {}) });
     if (this.held?.action === action) {
       const { promise } = this.held;

@@ -15,9 +15,12 @@ vi.mock("drizzle-orm", () => ({
 }));
 import { db } from "@workspace/db";
 import { loadResponseHistory } from "../responseHistory";
+import type { FeedbackClarification } from "@workspace/db";
+import { clarificationFingerprint } from "../dismissalClarification";
 
 const recent = new Date("2026-10-20T00:00:00Z");
 const row = { title: "Product Manager", company: "Example", location: null, link: null, skills: [],
+  fullDescription: "Current posting input", clarification: null as FeedbackClarification | null,
   appliedAt: null as Date | null, deletedAt: null as Date | null, closedAt: null as Date | null,
   deletedBy: null as string | null, feedbackKind: null as string | null, feedbackAt: null as Date | null, actionAt: recent };
 let rows: typeof row[];
@@ -34,6 +37,24 @@ beforeEach(() => {
 });
 
 describe("current response history", () => {
+  const answer: FeedbackClarification = { status: "answered", reason: "not_my_role", choice: "function:engineering",
+    feedbackAt: recent.toISOString(), answeredAt: "2026-10-21T00:00:00Z", fingerprint: clarificationFingerprint(row) };
+  it("keeps invalidated answers unresolved instead of restoring a broader title inference", async () => {
+    rows = [{ ...row, deletedAt: recent, feedbackKind: "not_my_role", feedbackAt: recent, clarification: { ...answer, fingerprint: "old-input" } }];
+    const [loaded] = await loadResponseHistory("owner");
+    expect(loaded.clarification).toEqual({ status: "pending", reason: "not_my_role" });
+    expect(loaded.excludeExact).toBe(true);
+  });
+  it("uses a valid clarification's answer time for recency and reset cutoffs", async () => {
+    rows = [{ ...row, deletedAt: recent, feedbackKind: "not_my_role", feedbackAt: recent, clarification: answer }];
+    const [loaded] = await loadResponseHistory("owner");
+    expect(loaded.clarification?.choice).toBe("function:engineering");
+    expect(loaded.at).toBe(answer.answeredAt);
+  });
+  it("does not carry an older negative clarification onto a newer application", async () => {
+    rows = [{ ...row, appliedAt: new Date("2026-10-22"), feedbackKind: "not_my_role", feedbackAt: recent, clarification: answer }];
+    expect(await loadResponseHistory("owner")).toMatchObject([{ kind: "applied", clarification: null }]);
+  });
   it("scopes both postings and joined feedback to the authenticated user", async () => {
     await loadResponseHistory("owner");
     expect(JSON.stringify(where.mock.calls)).toContain('"field":"posting.userId","value":"owner"');

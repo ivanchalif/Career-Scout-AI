@@ -99,11 +99,23 @@ The user's location rule allows ANY SF Bay Area role (on-site, hybrid, or remote
 
 **How to apply:** Recognize Bay Area cities as well as regional labels; distinguish unknown location from unknown remote eligibility at a known outside location. Apply the reversible rule to existing and future postings and dashboard counts, and retain hidden jobs in Filtered with a reason. Do not delete jobs, infer location from headquarters, or treat a hybrid role's remote days as fully remote.
 
-“Too junior” and “Wrong domain” learning starts conservatively with explicit, unambiguous title evidence and ranking-only adjustments. Unknown scope/domain must remain neutral.
+“Too junior” and “Wrong domain” learning must use role-specific responsibilities from the full posting, not title prestige or incidental domain words, and remain ranking-only. Uncertain scope/domain must remain visible and neutral.
 
-**Why:** The user approved reason-specific learning without changing saved filters or history. Generic titles, employer names, and incidental description words cannot reliably establish the dismissed dimension.
+**Why:** The user approved deeper seniority and domain learning after finding that senior titles can still describe roles they consider too junior, and domain cannot be established from title or employer alone. They explicitly required uncertain matches to remain visible.
 
-**How to apply:** Do not broaden these signals into automatic import exclusions or retrofit saved scores without separate approval. Explanations must distinguish import-time ranking adjustments from Profile fit and from current learning after Undo.
+**How to apply:** Keep scope, role function, product/customer domain, and employer industry separate. Require repeated independent supported examples before negative generalization; matching positive counterexamples prevent broad negative inference. Mixed-domain dismissals do not establish which domain was disliked. Preserve Profile fit, history, and explicit filters; explain background learning separately from saved import-time signals and respect reset/disable and Undo.
+
+Preserve ambiguity before testing whether a domain is unique: low-confidence alternatives, unknown entries, and supported “other” observations cannot be discarded to manufacture a single confident domain. Persisted ranking adjustments must age without requiring another user action.
+
+**Why:** An uncertain healthcare/AI dismissal does not tell us which domain was wrong, even if healthcare has the higher confidence. Recomputing recency only after new feedback would let an old dismissal affect a saved recommendation indefinitely.
+
+**How to apply:** Validate ambiguity on both candidate and training examples, and give stored learning a bounded time-based refresh independent of response changes.
+
+When a dismissal reason is ambiguous, ask an optional clarifying question rather than inventing the user's rationale. Preserve the dismissal when the user skips, closes, or cannot save the answer; keep an answer-later path.
+
+**Why:** The user requested clarification of uncertain dismissal intent. For example, rejecting a healthcare/AI role does not establish a dislike of both domains.
+
+**How to apply:** Use the selected concern to narrow ranking-only learning, never a broad exclusion. Require repeated independent examples of the same concern, preserve positive counterexamples, and retain explicit answers across model upgrades but not input/reason changes.
 
 Source investigations must distinguish poor relevance from broken retrieval, and investigate without consuming discovery progress or importing jobs. Review exact source-local changes before applying them.
 

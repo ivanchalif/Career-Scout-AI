@@ -1,5 +1,5 @@
 import { compareJobs, individualJobUrl } from "./duplicatePolicy";
-import { explicitTitleDomain, juniorScope } from "./responseEvidence";
+import type { RoleEvidence, FeedbackClarification } from "@workspace/db";
 
 export type ResponseExample = {
   kind: string;
@@ -10,6 +10,8 @@ export type ResponseExample = {
   skills?: string[];
   at?: Date | string | null;
   excludeExact?: boolean;
+  roleEvidence?: RoleEvidence | null;
+  clarification?: FeedbackClarification | null;
 };
 
 export type PreferenceCandidate = {
@@ -80,8 +82,6 @@ export function evaluateResponses(
   const url = individualJobUrl(candidate.link ?? candidate.url);
   const location = knownLocation(candidate.location);
   const workday = isWorkdayListing(candidate.link ?? candidate.url);
-  const scope = juniorScope(candidate.title);
-  const domain = explicitTitleDomain(candidate.title);
   const votes = new Map<string, { positive: number; negative: number; strong: boolean; reason: string }>();
   let repeat = false;
 
@@ -96,6 +96,12 @@ export function evaluateResponses(
       repeat = true;
     }
     if (["dismissed", "duplicate", "already_closed"].includes(example.kind)) continue;
+    const clarification = example.clarification;
+    if (clarification && (clarification.status !== "answered" || ["only_this_job", "other"].includes(clarification.choice ?? ""))) continue;
+    // A clarified type-of-work preference is handled by evidence-backed ranking,
+    // not the older title-based exclusion. Time-zone notes must not ban a city.
+    if (clarification && (example.kind === "not_my_role"
+      || (example.kind === "wrong_location" && clarification.choice === "location:timezone"))) continue;
 
     const age = example.at ? Math.max(0, (now - new Date(example.at).getTime()) / 86_400_000) : 0;
     // Old choices gradually lose influence; exact-listing suppression does not.
@@ -117,13 +123,6 @@ export function evaluateResponses(
       negative = 8 * role * recency;
       strong = specificRole && role >= 0.8 && recency >= 0.5;
       reason = "Similar to jobs dismissed for their location";
-    } else if (example.kind === "too_junior" && scope && scope === juniorScope(example.title) && role >= 0.5) {
-      negative = 6 * role * recency;
-      // New inferred preferences rank only; they never discard an import.
-      reason = `Lower priority: ${scope} scope explicitly named in the title, like jobs you marked Too junior`;
-    } else if (example.kind === "wrong_domain" && domain && domain === explicitTitleDomain(example.title) && role >= 0.5) {
-      negative = 6 * role * recency;
-      reason = `Lower priority: ${domain} explicitly named in the title, like jobs you marked Wrong domain`;
     } else if (example.kind === "workday" && workday) {
       negative = 8 * recency;
       // Explicit ATS visibility settings keep these imports recoverable.

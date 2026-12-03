@@ -12,7 +12,12 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
 const module = { exports: {} };
-runInNewContext(compiled, { module, exports: module.exports, require });
+const adjustmentSource = await readFile(new URL("../src/lib/preference-adjustment.ts", import.meta.url), "utf8");
+const adjustmentModule = { exports: {} };
+runInNewContext(ts.transpileModule(adjustmentSource, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText,
+  { module: adjustmentModule, exports: adjustmentModule.exports, require });
+runInNewContext(compiled, { module, exports: module.exports,
+  require: name => name === "@/lib/preference-adjustment" ? adjustmentModule.exports : require(name) });
 const render = module.exports.PreferenceBadge;
 function text(node) {
   if (node == null) return "";
@@ -35,8 +40,8 @@ test("provides a native keyboard-expandable explanation rather than hover-only t
   assert.match(text(element), /Lower priority/);
   assert.match(text(element), /not your Profile fit score/);
   assert.match(text(element), /2 independent responses/);
-  assert.match(text(element), /Recorded when this job was imported/);
-  assert.match(text(element), /Undoing/);
+  assert.match(text(element), /General choice signals above were recorded at import/);
+  assert.match(text(element), /refreshes in the background after responses change/);
   let stopped = false;
   element.props.onClick({ stopPropagation() { stopped = true; } });
   assert.equal(stopped, true);

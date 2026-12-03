@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { retryRoleEvidence } from "../lib/roleLearningService";
 import { sql, eq, and, ilike, or, gte, isNotNull, isNull, inArray } from "drizzle-orm";
 import {
   db,
@@ -494,7 +495,7 @@ router.patch("/postings/:id/link", requireAuth, async (req, res): Promise<void> 
 
   const [posting] = await db
     .update(jobPostingsTable)
-    .set({ link: body.data.link })
+    .set({ link: body.data.link, roleEvidence: null, rolePreference: null })
     .where(and(eq(jobPostingsTable.id, params.data.id), eq(jobPostingsTable.userId, userId)))
     .returning();
 
@@ -553,7 +554,7 @@ router.put("/postings/:id/feedback", requireAuth, async (req, res): Promise<void
       })
       .onConflictDoUpdate({
         target: [jobPostingFeedbackTable.userId, jobPostingFeedbackTable.jobPostingId],
-        set: { kind: body.data.kind, createdAt: new Date() },
+        set: { kind: body.data.kind, createdAt: new Date(), clarification: null },
       })
       .returning({ kind: jobPostingFeedbackTable.kind, createdAt: jobPostingFeedbackTable.createdAt });
     return { status: 200 as const, feedback };
@@ -1001,6 +1002,7 @@ router.post("/postings/:id/analyze", requireAuth, async (req, res): Promise<void
 
   try {
     const { report } = await scorePosting(posting.id, userId, { forceParse: true });
+    void retryRoleEvidence(posting.id, userId).catch(err => req.log.warn({ err }, "Role analysis retry could not be queued"));
     res.json(AnalyzePostingResponse.parse(report));
   } catch (err) {
     const message = err instanceof Error ? err.message : "Scoring failed";

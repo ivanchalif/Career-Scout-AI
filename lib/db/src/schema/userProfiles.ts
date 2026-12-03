@@ -1,6 +1,7 @@
 import { boolean, pgTable, text, integer, real, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import type { RoleLearningSettings } from "./roleLearningTypes";
 
 export const userProfilesTable = pgTable("user_profiles", {
   userId: text("user_id").primaryKey(),
@@ -47,6 +48,7 @@ export const userProfilesTable = pgTable("user_profiles", {
     bodyKeywords: [],
     blockedBodyKeywords: [],
   }),
+  roleLearningSettings: jsonb("role_learning_settings").$type<RoleLearningSettings>().notNull().default({ enabled: true, resetAt: null }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
   scoringUpdatedAt: timestamp("scoring_updated_at", { withTimezone: true }).notNull().defaultNow(),

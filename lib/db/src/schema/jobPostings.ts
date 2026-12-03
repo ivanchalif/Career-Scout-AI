@@ -1,6 +1,8 @@
 import { pgTable, text, integer, timestamp, serial, unique, jsonb, real, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import type { RoleEvidence, RolePreference } from "./roleLearningTypes";
+import type { FeedbackClarification } from "./feedbackClarificationTypes";
 
 export type JobIdentityEvidence = {
   version: 1;
@@ -40,6 +42,8 @@ export const jobPostingsTable = pgTable("job_postings", {
   fieldEvidence: jsonb("field_evidence").$type<Record<string, { source: string; confidence: number }>>(),
   preferenceAdjustment: integer("preference_adjustment").notNull().default(0),
   preferenceReasons: text("preference_reasons").array().notNull().default([]),
+  roleEvidence: jsonb("role_evidence").$type<RoleEvidence>(),
+  rolePreference: jsonb("role_preference").$type<RolePreference>(),
   senderName: text("sender_name"),
   gmailMessageId: text("gmail_message_id"),
   appliedAt: timestamp("applied_at", { withTimezone: true }),
@@ -48,7 +52,7 @@ export const jobPostingsTable = pgTable("job_postings", {
   /** "user" = dismissal, "duplicate" = user-reported duplicate, "sweep" = automatic deduplication. */
   deletedBy: text("deleted_by"),
   dismissalUndoToken: text("dismissal_undo_token"),
-  dismissalPreviousFeedback: jsonb("dismissal_previous_feedback").$type<{ kind: string; createdAt: string }>(),
+  dismissalPreviousFeedback: jsonb("dismissal_previous_feedback").$type<{ kind: string; createdAt: string; clarification?: FeedbackClarification | null }>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   unique("job_postings_user_gmail_key").on(table.userId, table.gmailMessageId),

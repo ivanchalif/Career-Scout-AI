@@ -5,6 +5,78 @@
  * Career Scout API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface DismissalClarificationChoice {
+  value: string;
+  label: string;
+}
+
+/**
+ * @nullable
+ */
+export type DismissalClarificationQuestion = {
+  contextKey: string;
+  prompt: string;
+  choices: DismissalClarificationChoice[];
+} | null;
+
+/**
+ * @nullable
+ */
+export type DismissalClarificationAnswer = {
+  status: "pending" | "answered" | "skipped";
+  reason: string;
+  choice?: string;
+  /** @nullable */
+  note?: string | null;
+  answeredAt?: string;
+} | null;
+
+export interface DismissalClarificationState {
+  id: number;
+  reason: string;
+  feedbackAt: string;
+  question: DismissalClarificationQuestion | null;
+  answer: DismissalClarificationAnswer | null;
+}
+
+export interface DismissalClarificationInput {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  contextKey: string;
+  feedbackAt: string;
+  /** @maxLength 100 */
+  choice?: string;
+  skip?: boolean;
+  /** @maxLength 500 */
+  note?: string;
+}
+
+export interface RoleLearningSettings {
+  enabled: boolean;
+  /** @nullable */
+  resetAt: string | null;
+  minimumExamples: number;
+  confidence: number;
+  maxAdjustment: number;
+}
+
+export interface RoleLearningUpdate {
+  enabled?: boolean;
+  reset?: boolean;
+}
+
+/**
+ * @nullable
+ */
+export type RolePreference = {
+  status: "pending" | "uncertain" | "current" | "disabled";
+  adjustment: number;
+  reasons: string[];
+  updatedAt: string;
+} | null;
+
 export interface HealthStatus {
   status: string;
 }
@@ -186,6 +258,7 @@ export interface JobPosting {
   /** Bounded response-based ranking adjustment, separate from the AI fit score */
   preferenceAdjustment?: number;
   preferenceReasons?: string[];
+  rolePreference?: RolePreference | null;
   /** @nullable */
   closedAt?: string | null;
   createdAt: string;

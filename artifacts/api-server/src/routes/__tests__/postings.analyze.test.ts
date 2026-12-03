@@ -46,6 +46,9 @@ vi.mock("../../lib/scoringService", () => ({
   extractJobListings: vi.fn(),
   rescoreAllPostings: vi.fn(),
 }));
+vi.mock("../../lib/roleLearningService", () => ({
+  retryRoleEvidence: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock("../../lib/logger", () => ({
   logger: {
@@ -83,6 +86,7 @@ vi.mock("@clerk/express", () => ({
 
 import { db } from "@workspace/db";
 import { scorePosting } from "../../lib/scoringService";
+import { retryRoleEvidence } from "../../lib/roleLearningService";
 
 const dbSelect = db.select as ReturnType<typeof vi.fn>;
 const dbTransaction = db.transaction as ReturnType<typeof vi.fn>;
@@ -148,6 +152,7 @@ beforeAll(async () => {
 describe("POST /postings/:id/analyze — integration", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(retryRoleEvidence).mockResolvedValue(undefined);
   });
 
   it("returns 200 with the correct AnalyzePostingResponse shape", async () => {
@@ -176,6 +181,7 @@ describe("POST /postings/:id/analyze — integration", () => {
     expect(mockScorePosting).toHaveBeenCalledWith(42, "test-user-id", {
       forceParse: true,
     });
+    expect(retryRoleEvidence).toHaveBeenCalledWith(42, "test-user-id");
   });
 
   it("returns 404 when the posting does not exist", async () => {

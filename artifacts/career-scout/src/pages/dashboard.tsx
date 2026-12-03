@@ -1,4 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { RoleLearningSettings } from "@/components/role-learning-settings";
+import { preferenceAdjustment } from "@/lib/preference-adjustment";
+import { ReviewDismissalClarification } from "@/components/dismissal-clarification";
 import { useAuth } from "@clerk/react";
 import { Link } from "wouter";
 import {
@@ -643,8 +646,8 @@ export default function DashboardPage() {
     switch (sortKey) {
       case "recommended":
         return items.sort((a, b) =>
-          ((b.report?.fitScore ?? 0) + (b.posting.preferenceAdjustment ?? 0))
-          - ((a.report?.fitScore ?? 0) + (a.posting.preferenceAdjustment ?? 0))
+          ((b.report?.fitScore ?? 0) + preferenceAdjustment(b.posting))
+          - ((a.report?.fitScore ?? 0) + preferenceAdjustment(a.posting))
           || new Date(b.posting.createdAt).getTime() - new Date(a.posting.createdAt).getTime());
       case "date-desc":
         return items.sort((a, b) => new Date(b.posting.createdAt).getTime() - new Date(a.posting.createdAt).getTime());
@@ -688,8 +691,8 @@ export default function DashboardPage() {
     }
     switch (sortKey) {
       case "recommended": return items.sort((a, b) =>
-        ((b.report?.fitScore ?? 0) + (b.posting.preferenceAdjustment ?? 0))
-        - ((a.report?.fitScore ?? 0) + (a.posting.preferenceAdjustment ?? 0)));
+        ((b.report?.fitScore ?? 0) + preferenceAdjustment(b.posting))
+        - ((a.report?.fitScore ?? 0) + preferenceAdjustment(a.posting)));
       case "date-desc": return items.sort((a, b) => new Date(b.posting.createdAt).getTime() - new Date(a.posting.createdAt).getTime());
       case "date-asc":  return items.sort((a, b) => new Date(a.posting.createdAt).getTime() - new Date(b.posting.createdAt).getTime());
       case "score-desc": return items.sort((a, b) => (b.report?.fitScore ?? -1) - (a.report?.fitScore ?? -1));
@@ -1673,12 +1676,13 @@ export default function DashboardPage() {
               </p>
             )}
             <p data-testid="response-learning-explanation">
-              Applications and “More like this” favor similar jobs. Dismissal reasons reduce matching mismatches;
-              repeated, specific feedback can filter future email and online results. Workday feedback applies only
+              Applications and “More like this” favor similar jobs. Repeated “Not my role” and location feedback can
+              filter future email and online results. Seniority and domain feedback adjusts ranking only. Workday feedback applies only
               to known Workday links. Applied, dismissed, closed, and duplicate listings are not imported again.
               Dismissing without a reason does not mean you dislike that type of role. Undo reverses the signal for
               future imports. Recommended sorting combines AI fit with your choices; the AI fit score itself is unchanged.
             </p>
+            <RoleLearningSettings />
           </div>
         </details>
 
@@ -1997,6 +2001,7 @@ export default function DashboardPage() {
                           </StatusBadge>
                         )}
                       </div>
+                      {!isClosed && item.feedback && <ReviewDismissalClarification id={posting.id} reason={item.feedback.kind} />}
                       <p className="text-sm text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2">
                         <span>{posting.company}</span>
                         {posting.location && (

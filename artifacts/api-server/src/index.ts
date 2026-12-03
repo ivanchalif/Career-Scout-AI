@@ -4,6 +4,7 @@ import { startGmailScheduler } from "./lib/gmailScheduler";
 import { startOnlineDiscoveryScheduler } from "./lib/onlineDiscovery";
 import { startScoringWorker } from "./lib/scoringQueue";
 import { protectLegacyMailboxCredentials } from "./lib/mailboxCredentials";
+import { startRoleLearningScheduler } from "./lib/roleLearningService";
 
 const rawPort = process.env["PORT"];
 
@@ -29,6 +30,7 @@ app.listen(port, (err) => {
 
   startGmailScheduler();
   startScoringWorker();
+  startRoleLearningScheduler();
   void protectLegacyMailboxCredentials().catch((err) => logger.error({ err }, "Could not protect legacy mailbox credentials"));
   startOnlineDiscoveryScheduler();
 });

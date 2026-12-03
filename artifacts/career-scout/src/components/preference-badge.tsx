@@ -1,8 +1,9 @@
 import type { JobPosting } from "@workspace/api-client-react";
+import { preferenceAdjustment } from "@/lib/preference-adjustment";
 
 export function PreferenceBadge({ posting }: { posting: JobPosting }) {
-  if (!posting.preferenceReasons?.length) return null;
-  const adjustment = posting.preferenceAdjustment ?? 0;
+  if (!posting.preferenceReasons?.length && !posting.rolePreference) return null;
+  const adjustment = preferenceAdjustment(posting);
   return (
     <details className="relative max-w-full" onClick={event => event.stopPropagation()}>
       <summary
@@ -20,10 +21,21 @@ export function PreferenceBadge({ posting }: { posting: JobPosting }) {
         </p>
         <p className="mt-1">This is a ranking adjustment in points, not your Profile fit score or a judgment of your abilities.</p>
         <ul className="mt-2 list-disc space-y-1 pl-4">
-          {posting.preferenceReasons.map((reason, index) => <li key={`${index}-${reason}`}>{reason}</li>)}
+          {posting.preferenceReasons?.map((reason, index) => <li key={`${index}-${reason}`}>{reason}</li>)}
         </ul>
+        {posting.rolePreference && <div className="mt-2 space-y-1 border-t border-slate-700 pt-2">
+          <p className="font-medium">Seniority and domain · {({
+            pending: "Analysis pending", uncertain: "Uncertain · no negative inference",
+            current: "Current analysis", disabled: "Learning disabled",
+          })[posting.rolePreference.status]}</p>
+          <ul className="list-disc space-y-1 pl-4">
+            {posting.rolePreference.reasons.map((reason, i) => <li key={i}>{reason}</li>)}
+          </ul>
+          {posting.rolePreference.status === "current" && !posting.rolePreference.reasons.length && <p>No sufficiently supported preference pattern. This job remains eligible.</p>}
+          <p>Updated {new Date(posting.rolePreference.updatedAt).toLocaleString()}. Uncertain scope or domain stays neutral. This learning never hides a job.</p>
+        </div>}
         <p className="mt-2 text-slate-300">
-          Recorded when this job was imported. Undoing a response changes learning for future imports, not this saved explanation.
+          General choice signals above were recorded at import. Seniority and domain learning refreshes in the background after responses change.
           Applied is a moderate positive signal; More like this is stronger. Duplicates, closed jobs, and dismissals without a reason do not teach dislike of a role.
         </p>
       </div>

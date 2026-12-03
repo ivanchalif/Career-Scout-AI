@@ -1,4 +1,77 @@
 import { test, expect } from "./support/dismissal-fixture";
+test("optional dismissal clarification saves, reopens and skips without changing the dismissal", async ({ page, dismissal }) => {
+  await page.goto("/dashboard");
+  await page.getByTestId(`posting-dismiss-${dismissal.id}`).click();
+  await page.getByTestId(`dismiss-add-reason-${dismissal.id}`).click();
+  await page.getByTestId(`dismiss-reason-wrong_domain-${dismissal.id}`).click();
+  await page.getByTestId(`clarify-choice-${dismissal.id}`).selectOption("domain:healthcare");
+  await page.getByTestId(`clarify-note-${dismissal.id}`).fill("The clinical product area, not AI, was the mismatch.");
+  await page.getByTestId(`clarify-save-${dismissal.id}`).click();
+  await expect(page.getByTestId(`clarification-saved-${dismissal.id}`)).toContainText("Clarification saved");
+  expect(dismissal.clarificationSaves[0]).toMatchObject({ choice: "domain:healthcare", note: "The clinical product area, not AI, was the mismatch." });
+  await page.getByTestId(`dismiss-done-${dismissal.id}`).click();
+  await page.getByRole("button", { name: /^Deleted/ }).click();
+  await page.reload();
+  await page.getByRole("button", { name: /^Deleted/ }).click();
+  await page.getByTestId(`review-clarification-${dismissal.id}`).click();
+  await expect(page.getByTestId(`clarification-saved-${dismissal.id}`)).toContainText("healthcare");
+  await page.getByTestId(`clarify-edit-${dismissal.id}`).click();
+  await page.getByTestId(`clarify-skip-${dismissal.id}`).click();
+  await expect(page.getByTestId(`clarification-saved-${dismissal.id}`)).toContainText("Follow-up skipped");
+  expect(dismissal.item.posting.deletedAt).toBeTruthy();
+  expect(dismissal.item.feedback?.kind).toBe("wrong_domain");
+  expect(dismissal.mutations.map(m => m.action)).toEqual(["dismiss", "dismissal-reason"]);
+});
+test("failed clarification preserves the draft across closing and reopening", async ({ page, dismissal }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard");
+  await page.getByTestId(`posting-dismiss-${dismissal.id}`).click();
+  await page.getByTestId(`dismiss-add-reason-${dismissal.id}`).click();
+  await page.getByTestId(`dismiss-reason-wrong_domain-${dismissal.id}`).click();
+  await page.getByTestId(`clarify-choice-${dismissal.id}`).selectOption("domain:ai");
+  await page.screenshot({ path: "../../generated-artifacts/dismissal-clarification-mobile.png" });
+  await page.getByTestId(`clarify-note-${dismissal.id}`).fill("I want a different product area.");
+  dismissal.failClarificationSave = true;
+  await page.getByTestId(`clarify-save-${dismissal.id}`).click();
+  await expect(page.getByRole("alert")).toContainText("draft is kept");
+  await page.getByTestId(`dismiss-done-${dismissal.id}`).click();
+  await page.getByRole("button", { name: /^Deleted/ }).click();
+  await page.getByTestId(`review-clarification-${dismissal.id}`).click();
+  await expect(page.getByTestId(`clarify-choice-${dismissal.id}`)).toHaveValue("domain:ai");
+  await expect(page.getByTestId(`clarify-note-${dismissal.id}`)).toHaveValue("I want a different product area.");
+  await page.getByTestId(`clarify-save-${dismissal.id}`).click();
+  await expect(page.getByTestId(`clarification-saved-${dismissal.id}`)).toContainText("Clarification saved");
+  expect(dismissal.item.posting.deletedAt).toBeTruthy();
+});
+
+test("scope and domain learning explains evidence, persists disable and resets only learning", async ({ page, dismissal }) => {
+  dismissal.item.posting.rolePreference = {
+    status: "current", adjustment: -6, updatedAt: new Date().toISOString(),
+    reasons: ["scope: 3 independent Too junior responses; high-confidence matching evidence (95%): Own a single feature. Ranking only; remains visible."],
+  };
+  await page.goto("/dashboard");
+  await page.getByTestId(`posting-preference-${dismissal.id}`).click();
+  await expect(page.getByText(/3 independent Too junior responses/)).toBeVisible();
+  await page.getByTestId("dashboard-notes").locator("summary").click();
+  const settings = page.getByTestId("role-learning-settings");
+  await expect(settings.getByText(/Uncertain matches stay visible/)).toBeVisible();
+  await settings.getByTestId("toggle-role-learning").click();
+  await expect(settings.getByTestId("toggle-role-learning")).toHaveText("Learning disabled");
+  await expect(page.getByText("Seniority and domain · Learning disabled")).toBeVisible();
+  await page.reload();
+  await page.getByTestId("dashboard-notes").locator("summary").click();
+  await expect(settings.getByTestId("toggle-role-learning")).toHaveText("Learning disabled");
+  await settings.getByTestId("reset-role-learning").click();
+  await settings.getByTestId("cancel-reset-role-learning").click();
+  expect(dismissal.roleLearningSaves).toEqual([{ enabled: false }]);
+  await settings.getByTestId("reset-role-learning").click();
+  await settings.getByTestId("confirm-reset-role-learning").click();
+  await expect(settings.getByText(/Learning from responses made after/)).toBeVisible();
+  expect(dismissal.roleLearningSaves).toEqual([{ enabled: false }, { reset: true }]);
+  expect(dismissal.item.posting.deletedAt).toBeNull();
+  expect(dismissal.item.report?.fitScore).toBe(80);
+  expect(dismissal.mutations).toEqual([]);
+});
 
 test("onboarding preference reflects loaded data and survives rerender and reload", async ({ page, dismissal }) => {
   await page.goto("/onboarding");

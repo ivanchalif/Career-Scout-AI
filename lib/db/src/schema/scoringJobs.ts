@@ -9,6 +9,7 @@ export const scoringJobsTable = pgTable("scoring_jobs", {
   attempts: integer("attempts").notNull().default(0),
   generation: integer("generation").notNull().default(1),
   forceParse: boolean("force_parse").notNull().default(false),
+  learningOnly: boolean("learning_only").notNull().default(false),
   requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
   runAfter: timestamp("run_after", { withTimezone: true }).notNull().defaultNow(),
   lockedUntil: timestamp("locked_until", { withTimezone: true }),

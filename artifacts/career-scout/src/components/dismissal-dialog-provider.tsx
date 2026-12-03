@@ -8,6 +8,7 @@ import {
   getGetPostingQueryKey, getGetDashboardSummaryQueryKey,
   getGetOnlineDiscoverySourcesQueryKey,
   getGetFilterStatsQueryKey,
+  getGetDismissalClarificationQueryKey,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +21,7 @@ import { DismissReasonItems } from "@/components/dismiss-reason-items";
 import { reasonLabel, type DismissReason } from "@/lib/dismissal-reasons";
 import { toast } from "@/hooks/use-toast";
 import { updateDismissalReasonInCache } from "@/lib/posting-cache";
+import { DismissalClarification } from "@/components/dismissal-clarification";
 
 type DismissedJob = { id: number; undoToken: string; reason: DismissReason | null };
 const DismissalDialogContext = createContext<((job: DismissedJob) => void) | null>(null);
@@ -53,7 +55,8 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
   const [token, setToken] = useState(job.undoToken);
   const [reason, setReason] = useState<DismissReason | null>(job.reason);
   const [error, setError] = useState<string | null>(null);
-  const busy = reasonM.isPending || undoM.isPending;
+  const [clarificationBusy, setClarificationBusy] = useState(false);
+  const busy = reasonM.isPending || undoM.isPending || clarificationBusy;
 
   function refresh() {
     qc.invalidateQueries({ queryKey: getListPostingsQueryKey() });
@@ -70,6 +73,7 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
       const result = await reasonM.mutateAsync({ id: job.id, data: { undoToken: token, reason: kind } });
       setToken(result.undoToken || token);
       setReason(kind);
+      void qc.invalidateQueries({ queryKey: getGetDismissalClarificationQueryKey(job.id) });
       // Changing a reason does not change lifecycle, counts or visibility.
       // Patch feedback instead of reloading the dashboard and duplicate review.
       for (const queryKey of [getListPostingsQueryKey(), getListDeletedPostingsQueryKey()]) {
@@ -101,7 +105,7 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
 
   return (
     <Dialog open autoDismissPaused={busy} onOpenChange={open => { if (!open && !busy) onClose(); }}>
-      <DialogContent data-testid={`dismiss-dialog-${job.id}`}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" data-testid={`dismiss-dialog-${job.id}`}>
         <DialogHeader>
           <DialogTitle>Job dismissed</DialogTitle>
           <DialogDescription>
@@ -122,6 +126,7 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
           </DropdownMenuContent>
         </DropdownMenu>
         {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+        {reason && <DismissalClarification key={`${job.id}-${reason}`} id={job.id} reason={reason} onBusyChange={setClarificationBusy} />}
         <DialogFooter>
           <Button variant="outline" onClick={undo} disabled={busy} aria-busy={undoM.isPending} data-testid={`dismiss-undo-${job.id}`}>
             <Undo2 className="w-4 h-4 mr-1.5" aria-hidden="true" />

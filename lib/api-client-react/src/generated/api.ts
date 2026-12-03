@@ -21,6 +21,8 @@ import type {
   ConnectImapBody,
   CreatePostingBody,
   DashboardSummary,
+  DismissalClarificationInput,
+  DismissalClarificationState,
   DismissalReasonInput,
   DismissalUndoInput,
   DuplicateCleanupPreview,
@@ -69,6 +71,8 @@ import type {
   RecordNotDuplicateBody,
   ReopenPosting200,
   RestorePosting200,
+  RoleLearningSettings,
+  RoleLearningUpdate,
   SourceInvestigation,
   TitleExcludeSettings,
   UploadUrlRequest,
@@ -85,6 +89,350 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary Ask an optional question about an unclear dismissal
+ */
+export const getGetDismissalClarificationUrl = (id: number) => {
+  return `/api/postings/${id}/dismissal-clarification`;
+};
+
+export const getDismissalClarification = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DismissalClarificationState> => {
+  return customFetch<DismissalClarificationState>(
+    getGetDismissalClarificationUrl(id),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetDismissalClarificationQueryKey = (id: number) => {
+  return [`/api/postings/${id}/dismissal-clarification`] as const;
+};
+
+export const getGetDismissalClarificationQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDismissalClarification>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDismissalClarification>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetDismissalClarificationQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getDismissalClarification>>
+  > = ({ signal }) =>
+    getDismissalClarification(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDismissalClarification>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDismissalClarificationQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDismissalClarification>>
+>;
+export type GetDismissalClarificationQueryError = ErrorType<void>;
+
+/**
+ * @summary Ask an optional question about an unclear dismissal
+ */
+
+export function useGetDismissalClarification<
+  TData = Awaited<ReturnType<typeof getDismissalClarification>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDismissalClarification>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDismissalClarificationQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Answer or skip a dismissal clarification
+ */
+export const getSaveDismissalClarificationUrl = (id: number) => {
+  return `/api/postings/${id}/dismissal-clarification`;
+};
+
+export const saveDismissalClarification = async (
+  id: number,
+  dismissalClarificationInput: DismissalClarificationInput,
+  options?: RequestInit,
+): Promise<DismissalClarificationState> => {
+  return customFetch<DismissalClarificationState>(
+    getSaveDismissalClarificationUrl(id),
+    {
+      ...options,
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(dismissalClarificationInput),
+    },
+  );
+};
+
+export const getSaveDismissalClarificationMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveDismissalClarification>>,
+    TError,
+    { id: number; data: BodyType<DismissalClarificationInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveDismissalClarification>>,
+  TError,
+  { id: number; data: BodyType<DismissalClarificationInput> },
+  TContext
+> => {
+  const mutationKey = ["saveDismissalClarification"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveDismissalClarification>>,
+    { id: number; data: BodyType<DismissalClarificationInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return saveDismissalClarification(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveDismissalClarificationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveDismissalClarification>>
+>;
+export type SaveDismissalClarificationMutationBody =
+  BodyType<DismissalClarificationInput>;
+export type SaveDismissalClarificationMutationError = ErrorType<void>;
+
+/**
+ * @summary Answer or skip a dismissal clarification
+ */
+export const useSaveDismissalClarification = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveDismissalClarification>>,
+    TError,
+    { id: number; data: BodyType<DismissalClarificationInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveDismissalClarification>>,
+  TError,
+  { id: number; data: BodyType<DismissalClarificationInput> },
+  TContext
+> => {
+  return useMutation(getSaveDismissalClarificationMutationOptions(options));
+};
+
+/**
+ * @summary Get scope and domain learning settings
+ */
+export const getGetRoleLearningUrl = () => {
+  return `/api/role-learning`;
+};
+
+export const getRoleLearning = async (
+  options?: RequestInit,
+): Promise<RoleLearningSettings> => {
+  return customFetch<RoleLearningSettings>(getGetRoleLearningUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRoleLearningQueryKey = () => {
+  return [`/api/role-learning`] as const;
+};
+
+export const getGetRoleLearningQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRoleLearning>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRoleLearning>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRoleLearningQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRoleLearning>>> = ({
+    signal,
+  }) => getRoleLearning({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRoleLearning>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRoleLearningQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRoleLearning>>
+>;
+export type GetRoleLearningQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get scope and domain learning settings
+ */
+
+export function useGetRoleLearning<
+  TData = Awaited<ReturnType<typeof getRoleLearning>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRoleLearning>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRoleLearningQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Enable, disable, or reset scope and domain learning
+ */
+export const getUpdateRoleLearningUrl = () => {
+  return `/api/role-learning`;
+};
+
+export const updateRoleLearning = async (
+  roleLearningUpdate: RoleLearningUpdate,
+  options?: RequestInit,
+): Promise<RoleLearningSettings> => {
+  return customFetch<RoleLearningSettings>(getUpdateRoleLearningUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(roleLearningUpdate),
+  });
+};
+
+export const getUpdateRoleLearningMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRoleLearning>>,
+    TError,
+    { data: BodyType<RoleLearningUpdate> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateRoleLearning>>,
+  TError,
+  { data: BodyType<RoleLearningUpdate> },
+  TContext
+> => {
+  const mutationKey = ["updateRoleLearning"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateRoleLearning>>,
+    { data: BodyType<RoleLearningUpdate> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateRoleLearning(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateRoleLearningMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateRoleLearning>>
+>;
+export type UpdateRoleLearningMutationBody = BodyType<RoleLearningUpdate>;
+export type UpdateRoleLearningMutationError = ErrorType<void>;
+
+/**
+ * @summary Enable, disable, or reset scope and domain learning
+ */
+export const useUpdateRoleLearning = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRoleLearning>>,
+    TError,
+    { data: BodyType<RoleLearningUpdate> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateRoleLearning>>,
+  TError,
+  { data: BodyType<RoleLearningUpdate> },
+  TContext
+> => {
+  return useMutation(getUpdateRoleLearningMutationOptions(options));
+};
 
 /**
  * Returns server health status

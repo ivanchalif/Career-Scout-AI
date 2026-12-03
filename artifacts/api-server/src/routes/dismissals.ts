@@ -5,6 +5,7 @@ import {
   db,
   jobPostingsTable,
   jobPostingFeedbackTable,
+  type FeedbackClarification,
 } from "@workspace/db";
 import {
   DismissPostingBody,
@@ -19,16 +20,18 @@ import {
 } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/requireAuth";
 import { getPostingWithReport } from "./postings";
+import { pendingClarification } from "../lib/dismissalClarification";
+import { roleLearningConfig } from "../lib/roleLearningService";
 
 const router: IRouter = Router();
 
-type FeedbackSnapshot = { kind: string; createdAt: string } | null;
+type FeedbackSnapshot = { kind: string; createdAt: string; clarification?: FeedbackClarification | null } | null;
 
 function getFeedbackSnapshot(
-  feedback: { kind: string; createdAt: Date } | undefined,
+  feedback: { kind: string; createdAt: Date; clarification?: FeedbackClarification | null } | undefined,
 ): FeedbackSnapshot {
   return feedback
-    ? { kind: feedback.kind, createdAt: feedback.createdAt.toISOString() }
+    ? { kind: feedback.kind, createdAt: feedback.createdAt.toISOString(), ...(feedback.clarification ? { clarification: feedback.clarification } : {}) }
     : null;
 }
 
@@ -61,6 +64,7 @@ router.post("/postings/:id/dismiss", requireAuth, async (req, res): Promise<void
       .select({
         kind: jobPostingFeedbackTable.kind,
         createdAt: jobPostingFeedbackTable.createdAt,
+        clarification: jobPostingFeedbackTable.clarification,
       })
       .from(jobPostingFeedbackTable)
       .where(and(
@@ -91,14 +95,16 @@ router.post("/postings/:id/dismiss", requireAuth, async (req, res): Promise<void
           userId: req.userId,
           jobPostingId: posting.id,
           kind: body.data.reason,
+          clarification: pendingClarification(posting, body.data.reason, roleLearningConfig().confidence),
         })
         .onConflictDoUpdate({
           target: [jobPostingFeedbackTable.userId, jobPostingFeedbackTable.jobPostingId],
-          set: { kind: body.data.reason, createdAt: new Date() },
+          set: { kind: body.data.reason, createdAt: new Date(), clarification: pendingClarification(posting, body.data.reason, roleLearningConfig().confidence) },
         })
         .returning({
           kind: jobPostingFeedbackTable.kind,
           createdAt: jobPostingFeedbackTable.createdAt,
+          clarification: jobPostingFeedbackTable.clarification,
         });
       feedback = updatedFeedback;
     }
@@ -153,10 +159,11 @@ router.put("/postings/:id/dismissal-reason", requireAuth, async (req, res): Prom
         userId: req.userId,
         jobPostingId: posting.id,
         kind: body.data.reason,
+        clarification: pendingClarification(posting, body.data.reason, roleLearningConfig().confidence),
       })
       .onConflictDoUpdate({
         target: [jobPostingFeedbackTable.userId, jobPostingFeedbackTable.jobPostingId],
-        set: { kind: body.data.reason, createdAt: new Date() },
+        set: { kind: body.data.reason, createdAt: new Date(), clarification: pendingClarification(posting, body.data.reason, roleLearningConfig().confidence) },
       })
       .returning({
         kind: jobPostingFeedbackTable.kind,
@@ -222,10 +229,11 @@ router.post("/postings/:id/undo-dismissal", requireAuth, async (req, res): Promi
           jobPostingId: posting.id,
           kind: previousFeedback.kind,
           createdAt,
+          clarification: previousFeedback.clarification ?? null,
         })
         .onConflictDoUpdate({
           target: [jobPostingFeedbackTable.userId, jobPostingFeedbackTable.jobPostingId],
-          set: { kind: previousFeedback.kind, createdAt },
+          set: { kind: previousFeedback.kind, createdAt, clarification: previousFeedback.clarification ?? null },
         });
     } else {
       await tx
