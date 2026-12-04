@@ -3,6 +3,7 @@ import { useAuth } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetDismissalClarificationQueryKey, useGetDismissalClarification, useSaveDismissalClarification } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
+import { reasonLabel } from "@/lib/dismissal-reasons";
 
 export const clarifiableReasons = new Set(["wrong_domain", "too_junior", "not_my_role", "wrong_location"]);
 type Draft = { choice: string; note: string; feedbackAt: string };
@@ -117,7 +118,7 @@ export function ReviewDismissalClarification({ id, reason }: { id: number; reaso
   if (!clarifiableReasons.has(reason)) return null;
   return <details className="mt-2 text-sm" onToggle={event => setOpen(event.currentTarget.open)} onClick={event => event.stopPropagation()}>
     <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" data-testid={`review-clarification-${id}`}>
-      Clarify dismissal reason
+      {reasonLabel(reason)}
     </summary>
     {open && <div className="mt-2 max-w-xl"><DismissalClarification key={`${id}-${reason}`} id={id} reason={reason} /></div>}
   </details>;

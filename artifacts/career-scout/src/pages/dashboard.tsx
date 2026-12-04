@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { RoleLearningSettings } from "@/components/role-learning-settings";
 import { preferenceAdjustment } from "@/lib/preference-adjustment";
 import { ReviewDismissalClarification } from "@/components/dismissal-clarification";
+import { useDismissalDialog } from "@/components/dismissal-dialog-provider";
 import { useAuth } from "@clerk/react";
 import { Link } from "wouter";
 import {
@@ -378,6 +379,7 @@ export default function DashboardPage() {
   const createMutation = useCreatePosting();
   const deleteMutation = useDeletePosting();
   const decision = usePostingDecision();
+  const showDismissalDialog = useDismissalDialog();
   const markAppliedMutation = useMarkApplied();
   const restoreMutation = useRestorePosting();
   const reopenMutation = useReopenPosting();
@@ -2003,6 +2005,17 @@ export default function DashboardPage() {
                         )}
                       </div>
                       {!isClosed && item.feedback && <ReviewDismissalClarification id={posting.id} reason={item.feedback.kind} />}
+                      {!isClosed && posting.dismissalUndoToken && (
+                        <Button type="button" variant="ghost" size="sm" className="mt-1 h-7 px-0 text-xs"
+                          data-testid={`deleted-edit-reason-${posting.id}`}
+                          onClick={() => showDismissalDialog({
+                            id: posting.id,
+                            undoToken: posting.dismissalUndoToken!,
+                            reason: item.feedback && item.feedback.kind !== "more_like_this" ? item.feedback.kind : null,
+                          })}>
+                          {item.feedback && item.feedback.kind !== "more_like_this" ? "Change dismissal reason" : "Add dismissal reason"}
+                        </Button>
+                      )}
                       <p className="text-sm text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2">
                         <span>{posting.company}</span>
                         {posting.location && (

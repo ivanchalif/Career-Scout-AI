@@ -1,4 +1,30 @@
 import { test, expect } from "./support/dismissal-fixture";
+test("Deleted shows the saved reason and supports adding and changing it", async ({ page, dismissal }) => {
+  await page.goto("/dashboard");
+  await page.getByTestId(`posting-dismiss-${dismissal.id}`).click();
+  await page.getByTestId(`dismiss-done-${dismissal.id}`).click();
+  await page.getByRole("button", { name: /^Deleted/ }).click();
+  const edit = page.getByTestId(`deleted-edit-reason-${dismissal.id}`);
+  await expect(edit).toHaveText("Add dismissal reason");
+  await edit.click();
+  await page.getByTestId(`dismiss-add-reason-${dismissal.id}`).click();
+  await page.getByTestId(`dismiss-reason-wrong_domain-${dismissal.id}`).click();
+  await expect(page.getByTestId(`dismiss-dialog-${dismissal.id}`)).toContainText("Reason: Wrong domain");
+  await page.getByTestId(`dismiss-done-${dismissal.id}`).click();
+  await expect(page.getByTestId(`review-clarification-${dismissal.id}`)).toHaveText("Wrong domain");
+  await expect(edit).toHaveText("Change dismissal reason");
+  await edit.click();
+  await page.getByTestId(`dismiss-add-reason-${dismissal.id}`).click();
+  await page.getByTestId(`dismiss-reason-too_junior-${dismissal.id}`).click();
+  await expect(page.getByTestId(`dismiss-dialog-${dismissal.id}`)).toContainText("Reason: Too junior");
+  await page.getByTestId(`dismiss-done-${dismissal.id}`).click();
+  await page.reload();
+  await page.getByRole("button", { name: /^Deleted/ }).click();
+  await expect(page.getByTestId(`review-clarification-${dismissal.id}`)).toHaveText("Too junior");
+  await expect(page.getByTestId(`deleted-reason-${dismissal.id}`)).toHaveText("Reason: Too junior");
+  expect(dismissal.item.posting.deletedAt).toBeTruthy();
+});
+
 test("clarification fields pause auto-dismiss until focus leaves the editor", async ({ page, dismissal }) => {
   await page.goto("/dashboard");
   await page.getByTestId(`posting-dismiss-${dismissal.id}`).click();
