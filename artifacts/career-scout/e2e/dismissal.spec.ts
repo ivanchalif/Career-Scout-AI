@@ -155,8 +155,7 @@ const expectedReasons = [
   { kind: "wrong_location", label: "Wrong location" },
 ] as const;
 
-test("modal auto-dismisses after three idle seconds, including an open reason menu", async ({ page, dismissal }) => {
-  await page.clock.install();
+test("reason menu pauses auto-dismiss and closing it restarts the idle grace period", async ({ page, dismissal }) => {
   await page.goto("/dashboard");
   await page.getByTestId(`posting-dismiss-${dismissal.id}`).click();
   const dialog = page.getByRole("dialog", { name: "Job dismissed" });
@@ -164,11 +163,15 @@ test("modal auto-dismisses after three idle seconds, including an open reason me
   await expect(page.getByTestId(`posting-card-${dismissal.id}`)).toHaveCount(0);
   await dialog.getByRole("button", { name: "Add reason" }).click();
   await page.getByRole("menuitem", { name: "Wrong location", exact: true }).hover();
-  await page.clock.fastForward(2900);
+  await expect(page.getByTestId(`dismiss-dialog-${dismissal.id}`)).toHaveAttribute("data-auto-dismiss-paused", "true");
+  await page.waitForTimeout(4200);
   await expect(page.getByTestId(`dismiss-dialog-${dismissal.id}`)).toBeVisible();
   await expect(page.getByRole("menuitem")).toHaveText(expectedReasons.map(reason => reason.label));
-  await page.clock.fastForward(400);
-  await expect(page.getByTestId(`dismiss-dialog-${dismissal.id}`)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menuitem")).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute("data-auto-dismiss-paused", "false");
+  await expect(page.getByTestId(`dismiss-dialog-${dismissal.id}`)).toHaveCount(0, { timeout: 5000 });
   expect(dismissal.mutations.map(item => item.action)).toEqual(["dismiss"]);
 });
 

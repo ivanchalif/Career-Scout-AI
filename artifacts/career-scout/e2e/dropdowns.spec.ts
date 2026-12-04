@@ -1,4 +1,37 @@
 import { test, expect } from "./support/dismissal-fixture";
+test("clarification fields pause auto-dismiss until focus leaves the editor", async ({ page, dismissal }) => {
+  await page.goto("/dashboard");
+  await page.getByTestId(`posting-dismiss-${dismissal.id}`).click();
+  await page.getByTestId(`dismiss-add-reason-${dismissal.id}`).click();
+  await page.getByTestId(`dismiss-reason-wrong_domain-${dismissal.id}`).click();
+  const dialog = page.getByTestId(`dismiss-dialog-${dismissal.id}`);
+  const choice = page.getByTestId(`clarify-choice-${dismissal.id}`);
+  await expect(choice).toBeVisible();
+  // Let the closing reason menu finish restoring focus before entering a field.
+  await page.waitForTimeout(150);
+  await choice.focus();
+  await expect(choice).toBeFocused();
+  await expect(dialog).toHaveAttribute("data-auto-dismiss-paused", "true");
+  await page.waitForTimeout(4200);
+  await expect(dialog).toBeVisible();
+  await choice.selectOption("domain:healthcare");
+  const note = page.getByTestId(`clarify-note-${dismissal.id}`);
+  await note.fill("Still considering the product domain.");
+  await expect(note).toBeFocused();
+  await expect(dialog).toHaveAttribute("data-auto-dismiss-paused", "true");
+  await page.waitForTimeout(4200);
+  await expect(dialog).toBeVisible();
+  await expect(note).toHaveValue("Still considering the product domain.");
+  await page.getByTestId(`clarify-save-${dismissal.id}`).focus();
+  await expect(dialog).toHaveAttribute("data-auto-dismiss-paused", "false");
+  await expect(dialog).toHaveCount(0, { timeout: 5000 });
+  expect(dismissal.clarificationSaves).toEqual([]);
+  await page.getByRole("button", { name: /^Deleted/ }).click();
+  await page.getByTestId(`review-clarification-${dismissal.id}`).click();
+  await expect(page.getByTestId(`clarify-choice-${dismissal.id}`)).toHaveValue("domain:healthcare");
+  await expect(page.getByTestId(`clarify-note-${dismissal.id}`)).toHaveValue("Still considering the product domain.");
+});
+
 test("optional dismissal clarification saves, reopens and skips without changing the dismissal", async ({ page, dismissal }) => {
   await page.goto("/dashboard");
   await page.getByTestId(`posting-dismiss-${dismissal.id}`).click();

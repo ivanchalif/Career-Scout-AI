@@ -9,6 +9,18 @@ All app modals auto-dismiss after three seconds without activity, or two seconds
 
 **How to apply:** Use the shared modal timing rather than per-page timers. Count owned portaled menus as inside, do not extend the outside deadline for continued outside movement, preserve form drafts on timeout, and retain the latest Undo token after changing reasons.
 
+Pause the dismissal dialog's automatic timer while its reason menu is open or a clarification select/text field has focus. Resume the normal grace period after leaving those controls; manual Done, Escape, and close remain available.
+
+**Why:** The user reported premature closing while choosing a reason. Native select popups do not reliably report pointer activity to the page, so inactivity alone cannot establish that selection has ended.
+
+**How to apply:** Keep this interaction exception separate from save-in-flight protection; pausing the timer must not disable form controls or manual closing. Preserve clarification drafts when the ordinary timer resumes.
+
+Use a short real-time integration check for native selection/focus restoration when synthetic clock jumps produce contradictory modal timing failures.
+
+**Why:** Portaled-menu focus restoration and React effects can remain pending across large fake-clock jumps; freezing the clock before initial rendering can also stall the fixture.
+
+**How to apply:** Let the closing menu restore focus before focusing clarification fields, verify that the intended field actually owns focus, and check both the paused interval and expiry after leaving it.
+
 Keep dialog-owned dropdowns modal even when standalone action menus use non-modal behavior.
 
 **Why:** Making every dropdown non-modal broke repeated dismissal-reason selection: after one saved reason, the next menu would not stay available. The focused browser regression passed after retaining modal behavior inside dialogs.

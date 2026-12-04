@@ -56,7 +56,10 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
   const [reason, setReason] = useState<DismissReason | null>(job.reason);
   const [error, setError] = useState<string | null>(null);
   const [clarificationBusy, setClarificationBusy] = useState(false);
+  const [reasonMenuOpen, setReasonMenuOpen] = useState(false);
+  const [clarificationFocused, setClarificationFocused] = useState(false);
   const busy = reasonM.isPending || undoM.isPending || clarificationBusy;
+  const autoDismissPaused = busy || reasonMenuOpen || clarificationFocused;
 
   function refresh() {
     qc.invalidateQueries({ queryKey: getListPostingsQueryKey() });
@@ -104,8 +107,11 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
   }
 
   return (
-    <Dialog open autoDismissPaused={busy} onOpenChange={open => { if (!open && !busy) onClose(); }}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" data-testid={`dismiss-dialog-${job.id}`}>
+    <Dialog open autoDismissPaused={autoDismissPaused} onOpenChange={open => { if (!open && !busy) onClose(); }}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" data-testid={`dismiss-dialog-${job.id}`}
+        data-auto-dismiss-paused={autoDismissPaused}
+        onFocusCapture={event => setClarificationFocused(event.target instanceof HTMLElement && event.target.matches("select, textarea, input"))}
+        onBlurCapture={event => setClarificationFocused(event.relatedTarget instanceof HTMLElement && event.relatedTarget.matches("select, textarea, input"))}>
         <DialogHeader>
           <DialogTitle>Job dismissed</DialogTitle>
           <DialogDescription>
@@ -115,13 +121,13 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
           </DialogDescription>
         </DialogHeader>
         {reason && <p className="text-sm text-muted-foreground" role="status">Reason: {reasonLabel(reason)}</p>}
-        <DropdownMenu>
+        <DropdownMenu open={reasonMenuOpen} onOpenChange={setReasonMenuOpen}>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" disabled={busy} aria-busy={reasonM.isPending} data-testid={`dismiss-add-reason-${job.id}`}>
               {reasonM.isPending ? "Saving…" : reason ? "Change reason" : "Add reason"}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
+          <DropdownMenuContent align="start" onEscapeKeyDown={event => event.stopPropagation()}>
             <DismissReasonItems onSelect={pick} disabled={busy} testId={kind => `dismiss-reason-${kind}-${job.id}`} />
           </DropdownMenuContent>
         </DropdownMenu>
