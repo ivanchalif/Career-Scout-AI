@@ -26,11 +26,11 @@ test("sort settings are isolated between users", () => {
   assert.equal(readDashboardSorts(storage, "b").active, "recommended");
 });
 
-test("previous shared sort is retained until each view is customized", () => {
+test("legacy shared sort is retained for Active without overriding history-view defaults", () => {
   const storage = memoryStorage([["dashboard-sort", "date-asc"]]);
   saveDashboardSort(storage, "a", "applied", "company-desc");
   assert.deepEqual(readDashboardSorts(storage, "a"), {
-    active: "date-asc", applied: "company-desc", deleted: "date-asc",
+    active: "date-asc", applied: "company-desc", deleted: "date-desc",
   });
 });
 
@@ -39,5 +39,19 @@ test("invalid values and unavailable storage safely use defaults", () => {
   assert.equal(readDashboardSorts(storage, "a").active, "recommended");
   const blocked = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
   assert.equal(readDashboardSorts(blocked, "a").active, "recommended");
+  assert.equal(readDashboardSorts(blocked, "a").applied, "date-desc");
+  assert.equal(readDashboardSorts(blocked, "a").deleted, "date-desc");
   assert.doesNotThrow(() => saveDashboardSort(blocked, "a", "active", "date-desc"));
+});
+
+test("Applied and Deleted default to newest first while Active stays recommended", () => {
+  assert.deepEqual(readDashboardSorts(memoryStorage(), "a"), {
+    active: "recommended", applied: "date-desc", deleted: "date-desc",
+  });
+  const invalid = memoryStorage([
+    ["dashboard-sort:a:applied", "invalid"],
+    ["dashboard-sort:a:deleted", "invalid"],
+  ]);
+  assert.equal(readDashboardSorts(invalid, "a").applied, "date-desc");
+  assert.equal(readDashboardSorts(invalid, "a").deleted, "date-desc");
 });

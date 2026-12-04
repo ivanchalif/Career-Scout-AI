@@ -10,14 +10,14 @@ export function readDashboardSorts(
   storage: Pick<Storage, "getItem">,
   userId: string,
 ): DashboardSorts {
-  const defaults = { active: "recommended", applied: "recommended", deleted: "recommended" };
+  const defaults = { active: "recommended", applied: "date-desc", deleted: "date-desc" };
   try {
     const legacy = storage.getItem("dashboard-sort");
-    const fallback = legacy && validSorts.has(legacy) ? legacy : "recommended";
+    const activeFallback = legacy && validSorts.has(legacy) ? legacy : defaults.active;
     return Object.fromEntries(
       (["active", "applied", "deleted"] as const).map(view => {
         const saved = storage.getItem(`dashboard-sort:${userId}:${view}`);
-        return [view, saved && validSorts.has(saved) ? saved : fallback];
+        return [view, saved && validSorts.has(saved) ? saved : view === "active" ? activeFallback : defaults[view]];
       }),
     ) as DashboardSorts;
   } catch {
