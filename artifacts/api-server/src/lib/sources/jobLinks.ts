@@ -16,7 +16,23 @@ export function jobLinkKind(raw: string): JobLinkKind {
   if (host === "jobs.ashbyhq.com") return /^\/[^/]+\/[^/]+(?:\/application)?$/.test(path) ? "job" : "listing";
   if (host.endsWith(".myworkdayjobs.com")) return /\/job\/.+_[^/_]+$/.test(path) ? "job" : "listing";
   if (host === "workatastartup.com") return /^\/jobs\/\d+(?:\/[^/]+)?$/.test(path) ? "job" : "listing";
-  if (host === "linkedin.com") return /^\/jobs\/view\/[^/]+$/.test(path) ? "job" : "listing";
+  if (host === "linkedin.com") {
+    if (/^\/(?:comm\/)?jobs\/view\/[^/]+$/.test(path)) return "job";
+    const redirect = url.searchParams.get("session_redirect");
+    if (redirect) {
+      try {
+        const target = new URL(redirect, "https://linkedin.com");
+        const targetPath = target.pathname.replace(/\/+$/, "") || "/";
+        if (/^(?:www\.|m\.)?linkedin\.com$/i.test(target.hostname)
+          && ["http:", "https:"].includes(target.protocol)
+          && !target.username && !target.password
+          && /^\/(?:comm\/)?jobs\/view\/[^/]+$/.test(targetPath)) {
+          return "job";
+        }
+      } catch {}
+    }
+    return "listing";
+  }
   if (host === "jobright.ai") return /^\/jobs\/info\/[^/]+$/.test(path) ? "job" : "listing";
   if (host === "hiringcafe.com" || host === "warmada.com") return /^\/job\/[^/]+$/.test(path) ? "job" : "listing";
   if (/^\/(?:jobs?|careers?|openings|positions)(?:\/search)?$/i.test(path)) return "listing";

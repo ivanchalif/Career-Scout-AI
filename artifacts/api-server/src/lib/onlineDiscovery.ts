@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import {
   db,
@@ -12,7 +12,8 @@ import {
   type DiscoveryReport,
   type JobIdentityEvidence,
 } from "@workspace/db";
-import { canonicalizeJobUrl, isFuzzyDuplicate, normalizeFuzzy } from "./dedup";
+import { canonicalizeJobUrl, isFuzzyDuplicate, loadDuplicateDismissedIds, normalizeFuzzy } from "./dedup";
+import { isHistoricalDuplicateAnchor } from "./duplicateVisibility";
 import { logger } from "./logger";
 import { fetchJobPageContent, type AvailabilityCheck, type JobPageMetadata } from "./pageScraper";
 import { scorePostingBackground } from "./scoringService";
@@ -514,11 +515,18 @@ export async function runOnlineDiscovery(userId: string) {
 
     const configuredSources = await getOnlineDiscoverySources(userId, false);
     const activeSources = configuredSources.sources.filter((source) => !source.isSuppressed);
-    const [sourceRows, postingRows, feedbackRows, progressRows] = await Promise.all([
+    const [sourceRows, postingRows, feedbackRows, progressRows, duplicateDismissedIds] = await Promise.all([
       db.select().from(jobPostingSourcesTable).where(eq(jobPostingSourcesTable.userId, userId)),
-      db.select({ id: jobPostingsTable.id, link: jobPostingsTable.link }).from(jobPostingsTable).where(eq(jobPostingsTable.userId, userId)),
+      db.select({
+        id: jobPostingsTable.id,
+        link: jobPostingsTable.link,
+        appliedAt: jobPostingsTable.appliedAt,
+        deletedAt: jobPostingsTable.deletedAt,
+        deletedBy: jobPostingsTable.deletedBy,
+      }).from(jobPostingsTable).where(eq(jobPostingsTable.userId, userId)),
       loadResponseHistory(userId),
       db.select().from(onlineDiscoveryProgressTable).where(eq(onlineDiscoveryProgressTable.userId, userId)),
+      loadDuplicateDismissedIds(userId),
     ]);
     const progress: DiscoveryProgress = progressRows[0]?.state ?? { cursors: {}, rejected: {} };
     const sourceRuns = new Map(activeSources.map(source => [source.id, {
@@ -530,9 +538,22 @@ export async function runOnlineDiscovery(userId: string) {
         progress.sourceRuns[String(id)] = [...(progress.sourceRuns[String(id)] ?? []), run].slice(-30);
       }
     }
-    const sourceByUrl = new Map(sourceRows.map((row) => [row.canonicalUrl, row.jobPostingId]));
-    const sourceById = new Map(sourceRows.filter((row) => row.sourceJobId).map((row) => [`${row.provider}:${row.sourceJobId}`, row.jobPostingId]));
-    const postingByUrl = new Map(postingRows.filter((row): row is { id: number; link: string } => Boolean(row.link)).map((row) => [canonicalizeJobUrl(row.link), row.id]));
+    const discardedDuplicateIds = new Set(
+      postingRows
+        .filter((row) => row.deletedAt && !isHistoricalDuplicateAnchor({
+          id: row.id, title: "", company: "", appliedAt: row.appliedAt, deletedAt: row.deletedAt, deletedBy: row.deletedBy,
+          dismissalReason: duplicateDismissedIds.has(row.id) ? "duplicate" : null,
+        }))
+        .map((row) => row.id),
+    );
+    const activeSourceRows = sourceRows.filter((row) => !discardedDuplicateIds.has(row.jobPostingId));
+    const sourceByUrl = new Map(activeSourceRows.map((row) => [row.canonicalUrl, row.jobPostingId]));
+    const sourceById = new Map(activeSourceRows.filter((row) => row.sourceJobId).map((row) => [`${row.provider}:${row.sourceJobId}`, row.jobPostingId]));
+    const postingByUrl = new Map(
+      postingRows
+        .filter((row): row is typeof row & { link: string } => Boolean(row.link) && !discardedDuplicateIds.has(row.id))
+        .map((row) => [canonicalizeJobUrl(row.link), row.id]),
+    );
     const knownUrls = new Set([...sourceByUrl.keys(), ...postingByUrl.keys()]);
     const report: DiscoveryReport = { retrieved: 0, alreadySaved: 0, repeated: 0, excluded: 0, recentlyChecked: 0, deferred: 0, imported: 0, pageChecks: 0, unverified: 0, sourceFailures: 0, searchRequests: 0 };
     const context = createHash("sha256").update(JSON.stringify([
@@ -844,16 +865,34 @@ export async function runOnlineDiscovery(userId: string) {
               preferenceAdjustment: preference.adjustment,
               preferenceReasons: preference.reasons,
           }).returning();
-          const claimed = await tx.insert(jobPostingSourcesTable).values({
+          let claimed = await tx.insert(jobPostingSourcesTable).values({
             userId,
             jobPostingId: created.id,
+            provider: screenedCandidate.provider,
+            sourceJobId: screenedCandidate.sourceJobId,
+            url: screenedCandidate.url,
+            jobIdentity,
+            canonicalUrl,
+            isPrimary: true,
+          }).onConflictDoNothing().returning({ id: jobPostingSourcesTable.id });
+          if (claimed.length === 0 && discardedDuplicateIds.size > 0) {
+            // Reclaim source ownership only if the conflicting row still belongs
+            // to a discarded duplicate copy; active, applied, or genuinely
+            // dismissed owners and concurrent imports keep their claim.
+            claimed = await tx.update(jobPostingSourcesTable).set({
+              jobPostingId: created.id,
               provider: screenedCandidate.provider,
               sourceJobId: screenedCandidate.sourceJobId,
               url: screenedCandidate.url,
               jobIdentity,
-            canonicalUrl,
-            isPrimary: true,
-          }).onConflictDoNothing().returning({ id: jobPostingSourcesTable.id });
+              isPrimary: true,
+              lastSeenAt: new Date(),
+            }).where(and(
+              eq(jobPostingSourcesTable.userId, userId),
+              eq(jobPostingSourcesTable.canonicalUrl, canonicalUrl),
+              inArray(jobPostingSourcesTable.jobPostingId, [...discardedDuplicateIds]),
+            )).returning({ id: jobPostingSourcesTable.id });
+          }
           if (claimed.length === 0) throw new SourceClaimConflictError();
           return created;
         });

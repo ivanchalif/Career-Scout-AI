@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { isFuzzyDuplicate, runDedupSweep, sweepDuplicatesOf } from "../dedup";
 
 const state = vi.hoisted(() => ({
-  postings: [] as any[], exceptions: [] as any[], fields: {} as any, conditions: [] as any[], affected: null as null | any[],
+  postings: [] as any[], exceptions: [] as any[], feedback: [] as any[], fields: {} as any, conditions: [] as any[], affected: null as null | any[],
 }));
 vi.mock("drizzle-orm", () => ({
   and: (...conditions: unknown[]) => conditions,
@@ -14,8 +14,12 @@ vi.mock("drizzle-orm", () => ({
 vi.mock("@workspace/db", () => ({
   jobPostingsTable: { id: "id", userId: "userId", deletedAt: "deletedAt", closedAt: "closedAt", appliedAt: "appliedAt", dismissalUndoToken: "dismissalUndoToken" },
   jobDuplicateExceptionsTable: { userId: "exception.userId" },
+  jobPostingFeedbackTable: { jobPostingId: "feedback.jobPostingId", userId: "feedback.userId", kind: "feedback.kind" },
   db: {
-    select: vi.fn(() => ({ from: (table: any) => ({ where: vi.fn(async () => table.userId === "exception.userId" ? state.exceptions : state.postings) }) })),
+    select: vi.fn(() => ({ from: (table: any) => ({ where: vi.fn(async () =>
+      table.userId === "exception.userId" ? state.exceptions
+        : table.userId === "feedback.userId" ? state.feedback
+        : state.postings) }) })),
     update: vi.fn(() => ({ set: (fields: any) => {
       state.fields = fields;
       return { where: (conditions: any[]) => {
@@ -30,7 +34,7 @@ const posting = (id: number, overrides = {}) => ({
   fullDescription: "Original complete description", createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000),
   deletedAt: null, closedAt: null, appliedAt: null, dismissalUndoToken: null, ...overrides,
 });
-beforeEach(() => { vi.clearAllMocks(); state.postings = []; state.exceptions = []; state.fields = {}; state.conditions = []; state.affected = null; });
+beforeEach(() => { vi.clearAllMocks(); state.postings = []; state.exceptions = []; state.feedback = []; state.fields = {}; state.conditions = []; state.affected = null; });
 
 describe("identity-based imports and cleanup", () => {
   it("matches persisted cross-site identity while preserving the pair exception for saved jobs", async () => {
@@ -100,5 +104,31 @@ describe("identity-based imports and cleanup", () => {
   it("returns the actual affected count", async () => {
     state.postings = [posting(1), posting(2, { appliedAt: new Date() })]; state.affected = [];
     expect(await runDedupSweep("owner")).toBe(0);
+  });
+  it("never uses discarded duplicate copies as import or sweep rejection anchors", async () => {
+    state.postings = [
+      posting(1, { deletedAt: new Date(), deletedBy: "user" }),
+      posting(2, { deletedAt: new Date(), deletedBy: "duplicate", link: "https://jobs.lever.co/acme/req-2" }),
+    ];
+    state.feedback = [{ jobPostingId: 1, kind: "duplicate" }];
+    expect((await isFuzzyDuplicate("owner", "Product Manager", "Acme Inc", { link: "https://jobs.lever.co/acme/req-1" })).isDuplicate).toBe(false);
+    expect((await isFuzzyDuplicate("owner", "Product Manager", "Acme Inc", { link: "https://jobs.lever.co/acme/req-2" })).isDuplicate).toBe(false);
+
+    // Retained active copies must not be swept because of a discarded duplicate copy.
+    state.postings.push(
+      posting(3, { link: "https://jobs.lever.co/acme/req-1" }),
+      posting(4, { link: "https://jobs.lever.co/acme/req-2" }),
+    );
+    expect(await runDedupSweep("owner")).toBe(0);
+    expect(db.update).not.toHaveBeenCalled();
+
+    // A separate applied or genuinely dismissed record still anchors both import and sweep.
+    state.postings.push(posting(5, { appliedAt: new Date(), link: "https://jobs.lever.co/acme/req-1" }));
+    expect(await isFuzzyDuplicate("owner", "Product Manager", "Acme Inc", { link: "https://jobs.lever.co/acme/req-1" }))
+      .toMatchObject({ isDuplicate: true, matchedId: 3, wasDeleted: false, wasApplied: false });
+    expect(await isFuzzyDuplicate("owner", "Product Manager", "Acme Inc", { link: "https://jobs.lever.co/acme/req-1", deletedOrAppliedOnly: true }))
+      .toMatchObject({ isDuplicate: true, matchedId: 5, wasApplied: true });
+    expect(await runDedupSweep("owner")).toBe(1);
+    expect(state.conditions.find((c) => c.op === "in").value).toEqual([3]);
   });
 });

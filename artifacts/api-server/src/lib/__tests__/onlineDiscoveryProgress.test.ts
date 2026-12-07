@@ -10,12 +10,13 @@ const state = vi.hoisted(() => ({
   writes: [] as Array<{ table: string; value: any }>,
 }));
 vi.mock("@workspace/db", () => {
-  const table = (name: string) => ({ name, userId: {}, createdAt: {}, id: {}, link: {}, canonicalUrl: {} });
+  const table = (name: string) => ({ name, userId: {}, createdAt: {}, id: {}, link: {}, canonicalUrl: {}, jobPostingId: {}, kind: {}, appliedAt: {}, deletedAt: {}, deletedBy: {} });
   const profiles = table("profiles"), sources = table("sources"), progress = table("progress");
-  const postings = table("postings"), postingSources = table("postingSources");
+  const postings = table("postings"), postingSources = table("postingSources"), feedback = table("feedback");
   return {
     userProfilesTable: profiles, onlineDiscoverySourcesTable: sources,
     onlineDiscoveryProgressTable: progress, jobPostingsTable: postings, jobPostingSourcesTable: postingSources,
+    jobPostingFeedbackTable: feedback,
     db: {
       select: () => ({
         from: (t: any) => ({

@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, jobPostingsTable, jobDuplicateExceptionsTable, jobPostingFeedbackTable } from "@workspace/db";
 import { compareJobs, normalizeTitle, pairKey, type DuplicateCandidate } from "./duplicatePolicy";
-import { historicalDuplicateMatches } from "./duplicateVisibility";
+import { historicalDuplicateMatches, isHistoricalDuplicateAnchor } from "./duplicateVisibility";
 export { canonicalizeJobUrl } from "./duplicatePolicy";
 /** Compatibility for discovery retrieval keys; not an automatic duplicate test. */
 export const normalizeFuzzy = normalizeTitle;
@@ -11,6 +11,14 @@ export type DuplicatePosting = typeof jobPostingsTable.$inferSelect;
 export async function loadDuplicateExceptions(userId: string): Promise<Set<string>> {
   const rows = await db.select().from(jobDuplicateExceptionsTable).where(eq(jobDuplicateExceptionsTable.userId, userId));
   return new Set(rows.map((row) => pairKey(row.postingIdLow, row.postingIdHigh)));
+}
+
+export async function loadDuplicateDismissedIds(userId: string): Promise<Set<number>> {
+  const rows = await db
+    .select({ jobPostingId: jobPostingFeedbackTable.jobPostingId })
+    .from(jobPostingFeedbackTable)
+    .where(and(eq(jobPostingFeedbackTable.userId, userId), eq(jobPostingFeedbackTable.kind, "duplicate")));
+  return new Set(rows.map((row) => row.jobPostingId));
 }
 
 export async function loadHistoricalDuplicateMatches(userId: string) {
@@ -36,14 +44,24 @@ export async function isFuzzyDuplicate(
   userId: string, title: string, company: string,
   options?: { excludeId?: number; deletedOrAppliedOnly?: boolean; link?: string | null; jobIdentity?: DuplicateCandidate["jobIdentity"]; location?: string | null; fullDescription?: string | null },
 ): Promise<{ isDuplicate: boolean; matchedTitle?: string; matchedCompany?: string; matchedId?: number; wasDeleted?: boolean; wasApplied?: boolean }> {
-  const postings = await db.select().from(jobPostingsTable).where(eq(jobPostingsTable.userId, userId));
-  const exceptions = options?.excludeId ? await loadDuplicateExceptions(userId) : new Set<string>();
+  const [postings, exceptions, duplicateDismissedIds] = await Promise.all([
+    db.select().from(jobPostingsTable).where(eq(jobPostingsTable.userId, userId)),
+    options?.excludeId ? loadDuplicateExceptions(userId) : Promise.resolve(new Set<string>()),
+    loadDuplicateDismissedIds(userId),
+  ]);
   const candidate: DuplicateCandidate = { title, company, link: options?.link, jobIdentity: options?.jobIdentity,
     location: options?.location, fullDescription: options?.fullDescription };
-  const match = postings.find((posting) => posting.id !== options?.excludeId
-    && (!options?.deletedOrAppliedOnly || posting.deletedAt || posting.appliedAt)
-    && (!options?.excludeId || !exceptions.has(pairKey(options.excludeId, posting.id)))
-    && compareJobs(candidate, posting).kind === "duplicate");
+  const match = postings.find((posting) => {
+    if (posting.id === options?.excludeId) return false;
+    const isAnchor = isHistoricalDuplicateAnchor({
+      ...posting,
+      dismissalReason: duplicateDismissedIds.has(posting.id) ? "duplicate" : null,
+    });
+    if (posting.deletedAt && !isAnchor) return false;
+    if (options?.deletedOrAppliedOnly && !isAnchor) return false;
+    if (options?.excludeId && exceptions.has(pairKey(options.excludeId, posting.id))) return false;
+    return compareJobs(candidate, posting).kind === "duplicate";
+  });
   return match ? {
     isDuplicate: true, matchedId: match.id, matchedTitle: match.title, matchedCompany: match.company,
     wasDeleted: Boolean(match.deletedAt), wasApplied: Boolean(match.appliedAt),
@@ -51,10 +69,16 @@ export async function isFuzzyDuplicate(
 }
 
 export async function previewConfirmedDuplicates(userId: string, anchorId?: number): Promise<number[]> {
-  const postings = await db.select().from(jobPostingsTable).where(eq(jobPostingsTable.userId, userId));
-  const exceptions = await loadDuplicateExceptions(userId);
+  const [postings, exceptions, duplicateDismissedIds] = await Promise.all([
+    db.select().from(jobPostingsTable).where(eq(jobPostingsTable.userId, userId)),
+    loadDuplicateExceptions(userId),
+    loadDuplicateDismissedIds(userId),
+  ]);
   const anchors = anchorId == null
-    ? postings.filter((p) => p.deletedAt || p.appliedAt)
+    ? postings.filter((p) => isHistoricalDuplicateAnchor({
+        ...p,
+        dismissalReason: duplicateDismissedIds.has(p.id) ? "duplicate" : null,
+      }))
     : postings.filter((p) => p.id === anchorId);
   const ids = postings.filter((p) => !p.deletedAt && !p.closedAt && !p.appliedAt && !p.dismissalUndoToken
     && anchors.some((anchor) => anchor.id !== p.id
