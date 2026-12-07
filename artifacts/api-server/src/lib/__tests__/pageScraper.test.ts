@@ -160,6 +160,15 @@ describe("job page extraction and availability", () => {
     expect(login?.availability).toMatchObject({ status: "unverified", reason: "login wall" });
   });
 
+  it("rejects LinkedIn login documents that lack the explicit sign-in-to-view phrase", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(htmlResponse(
+      "<title>LinkedIn Login, Sign in | LinkedIn</title><main>Sign in Password Forgot password? Sign in with a passkey " +
+      "By clicking Continue you agree to the User Agreement and Privacy Policy. ".repeat(5) + "</main>",
+    )));
+    const page = await fetchJobPageContent("https://www.linkedin.com/jobs/view/4481984881");
+    expect(page).toMatchObject({ contentUsable: false, availability: { status: "unverified", reason: "login wall" } });
+  });
+
   it("does not fetch private or mixed private/public DNS results", async () => {
     vi.mocked(lookup).mockResolvedValueOnce([{ address: "127.0.0.1", family: 4 }] as never);
     const fetchMock = vi.fn().mockResolvedValue(htmlResponse(usableText));

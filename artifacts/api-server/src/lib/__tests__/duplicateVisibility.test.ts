@@ -8,6 +8,19 @@ const posting = (id: number, overrides: Partial<HistoricalPosting> = {}): Histor
 });
 
 describe("read-only duplicate visibility", () => {
+  it("hides a previously dismissed same-URL copy even when refreshed descriptions differ", () => {
+    const rows = [
+      posting(1, { fullDescription: "Lead cloud product strategy and platform engineering. ".repeat(10) }),
+      posting(2, { deletedAt: new Date(), fullDescription: "Drive commercial execution and field enablement. ".repeat(10) }),
+    ];
+    const before = structuredClone(rows);
+    expect(historicalDuplicateMatches(rows, new Set()).get(1)?.map(p => p.id)).toEqual([2]);
+    expect(historicalDuplicateMatches(rows, new Set(["1:2"])).size).toBe(0);
+    rows[1].deletedAt = null;
+    expect(historicalDuplicateMatches(rows, new Set()).size).toBe(0);
+    rows[1].deletedAt = before[1].deletedAt;
+    expect(rows).toEqual(before);
+  });
   it.each([
     { deletedBy: "user", dismissalReason: "duplicate" },
     { deletedBy: "duplicate" },

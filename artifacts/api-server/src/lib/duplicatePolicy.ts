@@ -1,5 +1,6 @@
 import { jobLinkKind } from "./sources/jobLinks";
 import type { JobIdentityEvidence } from "@workspace/db";
+import { hasComparableJobDescription } from "./jobContentQuality";
 
 export type DuplicateCandidate = {
   id?: number; title: string; company: string; link?: string | null;
@@ -31,7 +32,7 @@ export function canonicalizeJobUrl(rawUrl: string): string {
     // redirects or retain login tokens in the identity of an individual job.
     if (isLinkedIn(url)) {
       for (let depth = 0; depth < 3; depth++) {
-        const id = url.pathname.match(/^\/jobs\/view\/(?:[^/]*-)?(\d+)\/?$/)?.[1];
+        const id = url.pathname.match(/^\/(?:comm\/)?jobs\/view\/(?:[^/]*-)?(\d+)\/?$/)?.[1];
         if (id) return `https://linkedin.com/jobs/view/${id}`;
         const redirect = url.searchParams.get("session_redirect");
         if (!redirect) break;
@@ -163,6 +164,15 @@ export function mayMatchJobs(a: DuplicateCandidate, b: DuplicateCandidate): bool
 
 function compareJobEvidence(a: DuplicateCandidate, b: DuplicateCandidate, assumeDescriptionMatch: boolean): DuplicateDecision {
   const distinct: DuplicateDecision = { kind: "distinct", evidence: [] };
+  const aOriginal = atsIdentity(a.jobIdentity?.status === "verified" ? a.jobIdentity.originalUrl : a.link);
+  const bOriginal = atsIdentity(b.jobIdentity?.status === "verified" ? b.jobIdentity.originalUrl : b.link);
+  const conflictingIdentity = aOriginal && bOriginal && aOriginal.scope === bOriginal.scope && aOriginal.id !== bOriginal.id;
+  const bIdentityKeys = new Set(jobIdentityKeys(b));
+  // Identity outranks mutable source text and location formatting. A matching
+  // entry URL must still not override conflicting verified requisitions.
+  if (!conflictingIdentity && jobIdentityKeys(a).some(key => bIdentityKeys.has(key))) {
+    return { kind: "duplicate", evidence: ["Same individual posting or employer-scoped requisition"] };
+  }
   const exact = exactTitleCompanyKey(a);
   if (exact && exact === exactTitleCompanyKey(b)) {
     const aId = atsIdentity(a.jobIdentity?.status === "verified" ? a.jobIdentity.originalUrl : a.link);
@@ -170,7 +180,7 @@ function compareJobEvidence(a: DuplicateCandidate, b: DuplicateCandidate, assume
     const conflictingId = aId && bId && aId.scope === bId.scope && aId.id !== bId.id;
     const locationA = normalizeTitle(a.location ?? ""), locationB = normalizeTitle(b.location ?? "");
     const conflictingLocation = locationA && locationB && locationA !== locationB;
-    const conflictingScope = !assumeDescriptionMatch && (a.fullDescription?.length ?? 0) >= 250 && (b.fullDescription?.length ?? 0) >= 250
+    const conflictingScope = !assumeDescriptionMatch && hasComparableJobDescription(a.fullDescription) && hasComparableJobDescription(b.fullDescription)
       && overlap(words(a.fullDescription!), words(b.fullDescription!)) < 0.85;
     const discrepancies = [
       ...(conflictingId ? ["Different known requisition IDs"] : []),
@@ -181,6 +191,7 @@ function compareJobEvidence(a: DuplicateCandidate, b: DuplicateCandidate, assume
       ? { kind: "review", evidence: ["Identical job title and company", ...discrepancies, "Review the discrepancy before marking duplicate"] }
       : { kind: "duplicate", evidence: ["Identical job title and company (case and whitespace normalized)"] };
   }
+  if (conflictingIdentity && (a.jobIdentity?.status === "verified" || b.jobIdentity?.status === "verified")) return distinct;
   if (a.jobIdentity?.status === "verified" || b.jobIdentity?.status === "verified") {
     const bKeys = new Set(jobIdentityKeys(b));
     if (jobIdentityKeys(a).some((key) => bKeys.has(key)))
@@ -209,7 +220,7 @@ function compareJobEvidence(a: DuplicateCandidate, b: DuplicateCandidate, assume
   if (aSpecific.size && bSpecific.size && overlap(aSpecific, bSpecific) < 0.75) return distinct;
   const locationA = normalizeTitle(a.location ?? ""), locationB = normalizeTitle(b.location ?? "");
   if (locationA && locationB && locationA !== locationB) return distinct;
-  const descriptionMatch = assumeDescriptionMatch || ((a.fullDescription?.length ?? 0) >= 250 && (b.fullDescription?.length ?? 0) >= 250
+  const descriptionMatch = assumeDescriptionMatch || (hasComparableJobDescription(a.fullDescription) && hasComparableJobDescription(b.fullDescription)
     && overlap(words(a.fullDescription!), words(b.fullDescription!)) >= 0.85);
   const domainMatch = aSpecific.size > 0 && bSpecific.size > 0 && overlap(aSpecific, bSpecific) >= 0.9;
   if (!descriptionMatch && !domainMatch) return distinct;

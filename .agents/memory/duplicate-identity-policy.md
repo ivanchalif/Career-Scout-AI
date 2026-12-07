@@ -38,3 +38,9 @@ Aggregator metadata identifiers are not automatically employer requisitions. Tre
 **Why:** Aggregators can assign their own IDs, and unrelated employers can reuse the same requisition number. A matching identifier value alone would silently discard distinct openings.
 
 **How to apply:** Prefer checked individual-posting redirects, recognized employer-scoped ATS URLs, or original-posting metadata tied to an explicit hiring-organization website. Conflicting metadata and blocked pages must not promote a redirect destination into verified identity. Keep provider provenance and prior verified evidence without rewriting lifecycle history.
+
+Positive listing identity takes precedence over differing scraped text or formatted locations; conflicting verified requisitions still require review. Login documents are missing description evidence, not proof of a role-scope discrepancy or similarity.
+
+**Why:** A same-URL historical copy remained visible because its refreshed page wording differed. LinkedIn authentication documents also looked like differing job descriptions, and email-specific posting URLs obscured shared identities.
+
+**How to apply:** Normalize known provider-specific email links safely, compare identity before textual discrepancies, and reject authentication text both during fetching and when evaluating legacy descriptions. Preserve active-active review, pair exceptions, and immutable action history.

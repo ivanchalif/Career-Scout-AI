@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { logger } from "./logger";
 import { extractJobIdentity } from "./jobIdentity";
 import type { JobIdentityEvidence } from "@workspace/db";
+import { isAuthenticationPageText } from "./jobContentQuality";
 
 const PAGE_FETCH_TIMEOUT_MS = 10_000;
 const MAX_PAGE_CONTENT_CHARS = 10_000;
@@ -502,6 +503,7 @@ const ERROR_PAGE_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
  * Only inspects the first 1 KB to keep it fast.
  */
 function detectErrorPage(text: string): string | null {
+  if (isAuthenticationPageText(text)) return "login wall";
   const sample = text.slice(0, 1_000);
   for (const { pattern, label } of ERROR_PAGE_PATTERNS) {
     if (pattern.test(sample)) return label;

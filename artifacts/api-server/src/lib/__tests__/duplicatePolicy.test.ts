@@ -3,6 +3,47 @@ import { atsIdentity, canonicalizeJobUrl, compareJobs, individualJobUrl, normali
 
 const a = { title: "Senior Product Manager (AI)", company: "Acme Technologies, Inc.", link: "https://jobs.lever.co/acme/req-1", location: "San Francisco, CA" };
 describe("duplicate evidence", () => {
+  const loginPage = "LinkedIn Login, Sign in | LinkedIn\nSign in\nPassword\nForgot password?\nSign in with a passkey\n".repeat(5);
+  it("normalizes LinkedIn email comm links to the same public posting without retaining tracking", () => {
+    const email = "https://www.linkedin.com/comm/jobs/view/4481984881/?midToken=private&trackingId=email";
+    const wrapped = "https://www.linkedin.com/uas/login?session_redirect=%2Fjobs%2Fview%2F4481984881%2F";
+    expect(canonicalizeJobUrl(email)).toBe("https://linkedin.com/jobs/view/4481984881");
+    expect(compareJobs({ ...a, link: email }, { ...a, link: wrapped }).kind).toBe("duplicate");
+  });
+  it("shared listing identity outranks refreshed page text and location formatting", () => {
+    const link = "https://jobright.ai/jobs/info/6a51172c02522b5b722e74fc";
+    expect(compareJobs(
+      { ...a, link: `${link}?imp_id=new`, fullDescription: "Build platform capabilities and commercial systems. ".repeat(12) },
+      { ...a, link: `${link}?imp_id=old`, location: "San Francisco Bay Area", fullDescription: "Drive market strategy and field enablement. ".repeat(12) },
+    ).kind).toBe("duplicate");
+  });
+  it("does not treat a login document as contradictory job scope for identical titles and employers", () => {
+    expect(compareJobs(
+      { ...a, link: null, fullDescription: loginPage },
+      { ...a, link: null, fullDescription: "Lead product strategy and a portfolio of internal technology systems. ".repeat(10) },
+    ).kind).toBe("duplicate");
+  });
+  it("never uses identical login documents to support fuzzy generic-title review", () => {
+    expect(compareJobs(
+      { ...a, title: "Product Manager", company: "Acme Inc.", link: null, fullDescription: loginPage },
+      { ...a, title: "Product Manager", company: "Acme", link: null, fullDescription: loginPage },
+    ).kind).toBe("distinct");
+  });
+  it("shared aggregator URLs cannot override different verified employer requisitions", () => {
+    const identity = (id: string) => ({
+      version: 1 as const, status: "verified" as const, originalUrl: `https://boards.greenhouse.io/acme/jobs/${id}`,
+      signals: [], inputUrl: "https://jobright.ai/jobs/info/shared",
+      finalUrl: `https://boards.greenhouse.io/acme/jobs/${id}`,
+      reason: "validated_redirect", observedAt: "2026-12-04T00:00:00Z", redirectChain: [],
+    });
+    for (const title of [a.title, "Different title"]) {
+      const result = compareJobs(
+        { ...a, link: "https://jobright.ai/jobs/info/shared", jobIdentity: identity("123") },
+        { ...a, title, link: "https://jobright.ai/jobs/info/shared", jobIdentity: identity("456") },
+      );
+      expect(result.kind).not.toBe("duplicate");
+    }
+  });
   it("unwraps LinkedIn login redirects and ignores email tracking", () => {
     const publicUrl = "https://www.linkedin.com/jobs/view/4485526932/";
     const wrapper = `https://www.linkedin.com/uas/login?session_redirect=${encodeURIComponent(`${publicUrl}?trackingId=first`)}&skipRedirect=true`;
