@@ -8,6 +8,7 @@ import { rescoreAllPostings } from "../lib/scoringService";
 import { getResumeText, assertResumeOwnership } from "../lib/resumeReader";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { logger } from "../lib/logger";
+import { getActiveModel, reportModelError } from "../lib/llmModelRegistry";
 
 const router: IRouter = Router();
 
@@ -126,8 +127,8 @@ Rules:
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5-mini",
-      max_completion_tokens: 2048,
+      model: getActiveModel("resume_parsing"),
+      max_completion_tokens: 8192,
       messages: [{ role: "user", content: prompt }],
     });
 
@@ -158,6 +159,7 @@ Rules:
     logger.info({ userId, count: entries.length }, "profile/parse-resume: parsed experience entries");
     res.json({ experienceHistory: entries });
   } catch (err) {
+    reportModelError("resume_parsing", err);
     logger.error({ userId, err }, "profile/parse-resume: LLM call failed");
     res.status(500).json({ error: "Failed to parse resume. Please try again." });
   }

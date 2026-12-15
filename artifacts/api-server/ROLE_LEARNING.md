@@ -69,7 +69,7 @@ them through the workspace environment settings and restart the server:
 
 | Setting | Default | Bounds |
 | --- | --- | --- |
-| `ROLE_LEARNING_MODEL` | `gpt-4o-mini` | Existing OpenAI-compatible integration |
+| `ROLE_LEARNING_MODEL` | `gpt-6-luna` | Existing OpenAI-compatible integration |
 | `ROLE_LEARNING_MIN_EXAMPLES` | `3` | 3–20 |
 | `ROLE_LEARNING_CONFIDENCE` | `0.85` | 0.85–0.99 |
 | `ROLE_LEARNING_MAX_ADJUSTMENT` | `6` | 1–12 points |

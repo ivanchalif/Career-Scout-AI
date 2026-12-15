@@ -7,6 +7,7 @@ import { evidenceFingerprint, unknownEvidence, validateRoleAnalysis, ROLE_ANALYS
 import { DEFAULT_ROLE_SETTINGS, evaluateRolePreferences, prepareRoleExamples, type RoleLearningConfig } from "./rolePreferences";
 import { loadResponseHistory } from "./responseHistory";
 import { logger } from "./logger";
+import { getActiveModel, reportModelError } from "./llmModelRegistry";
 
 function integer(name: string, fallback: number, max: number) {
   const value = Number(process.env[name]);
@@ -20,7 +21,7 @@ export const roleLearningConfig = (): RoleLearningConfig => ({
 export const roleLearningLimits = () => ({
   history: integer("ROLE_LEARNING_HISTORY_LIMIT", 500, 500),
   batch: integer("ROLE_LEARNING_BATCH_SIZE", 5, 20),
-  model: process.env["ROLE_LEARNING_MODEL"] || "gpt-4o-mini",
+  model: getActiveModel("role_learning"),
 });
 
 /** Called only by the durable worker, never a read or dismissal request. */
@@ -43,11 +44,17 @@ export async function enrichRoleEvidence(postingId: number, userId: string): Pro
   let evidence: RoleEvidence;
   if (text.trim().length < 700) evidence = unknownEvidence(fingerprint, "partial");
   else {
-    const response = await openai.chat.completions.create({
-      model: roleLearningLimits().model, max_completion_tokens: 2400,
-      messages: [{ role: "system", content: ROLE_ANALYSIS_INSTRUCTIONS },
-        { role: "user", content: JSON.stringify({ title: posting.title, posting: text.slice(0, 16000) }) }],
-    }, { timeout: 60_000 });
+    let response;
+    try {
+      response = await openai.chat.completions.create({
+        model: roleLearningLimits().model, max_completion_tokens: 8192,
+        messages: [{ role: "system", content: ROLE_ANALYSIS_INSTRUCTIONS },
+          { role: "user", content: JSON.stringify({ title: posting.title, posting: text.slice(0, 16000) }) }],
+      }, { timeout: 60_000 });
+    } catch (err) {
+      reportModelError("role_learning", err);
+      throw err;
+    }
     const raw = response.choices[0]?.message?.content ?? "";
     evidence = validateRoleAnalysis(JSON.parse(raw.replace(/```(?:json)?/g, "").trim()), posting.title, text);
     evidence.sourceFingerprint = evidence.fingerprint;

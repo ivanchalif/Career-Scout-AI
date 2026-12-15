@@ -14,6 +14,7 @@ import emailSyncLogRouter from "./emailSyncLog";
 import onlineDiscoveryRouter from "./onlineDiscovery";
 import roleLearningRouter from "./roleLearning";
 import dismissalClarificationRouter from "./dismissalClarification";
+import llmModelsRouter from "./llmModels";
 import { notifyRoleLearning } from "../lib/roleLearningService";
 
 const router: IRouter = Router();
@@ -41,5 +42,6 @@ router.use(filterStatsRouter);
 router.use(filteredEmailsRouter);
 router.use(emailSyncLogRouter);
 router.use(onlineDiscoveryRouter);
+router.use(llmModelsRouter);
 
 export default router;

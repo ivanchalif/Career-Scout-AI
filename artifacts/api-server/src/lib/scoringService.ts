@@ -11,6 +11,9 @@ import { logger } from "./logger";
 import { getResumeText } from "./resumeReader";
 import { checkJobLink } from "./jobLinkHealth";
 import { enqueueScoring } from "./scoringQueue";
+import { getActiveModel, reportModelError } from "./llmModelRegistry";
+
+const SCORING_MODEL = () => getActiveModel("scoring");
 
 const parsedJobSchema = z.object({
   title: z.string().default(""),
@@ -92,8 +95,8 @@ Rules:
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      max_completion_tokens: 6144,
+      model: SCORING_MODEL(),
+      max_completion_tokens: 8192,
       messages: [{ role: "user", content: prompt }],
     });
 
@@ -136,6 +139,7 @@ Rules:
       return { listings: [], hadError: true };
     }
   } catch (err) {
+    reportModelError("scoring", err);
     logger.warn({ err }, "scoringService: extractJobListings LLM call failed — email will stay unread for retry");
     return { listings: [], hadError: true };
   }
@@ -190,11 +194,17 @@ Rules:
 - If no salary mentioned, set both to null.
 - Be thorough but precise — max 20 required skills, max 10 nice-to-have.`;
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
-    max_completion_tokens: 1024,
-    messages: [{ role: "user", content: prompt }],
-  });
+  let response;
+  try {
+    response = await openai.chat.completions.create({
+      model: SCORING_MODEL(),
+      max_completion_tokens: 8192,
+      messages: [{ role: "user", content: prompt }],
+    });
+  } catch (err) {
+    reportModelError("scoring", err);
+    throw err;
+  }
 
   const content = response.choices[0]?.message?.content ?? "{}";
 
@@ -293,11 +303,17 @@ Scoring rules (be CONSERVATIVE — round DOWN for uncertainty):
 - Job salary mid: ${jobSalaryMid ?? "unknown"}
 - Candidate target salary: ${userProfile.targetSalary ?? "unknown"}`;
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
-    max_completion_tokens: 1024,
-    messages: [{ role: "user", content: prompt }],
-  });
+  let response;
+  try {
+    response = await openai.chat.completions.create({
+      model: SCORING_MODEL(),
+      max_completion_tokens: 8192,
+      messages: [{ role: "user", content: prompt }],
+    });
+  } catch (err) {
+    reportModelError("scoring", err);
+    throw err;
+  }
 
   const content = response.choices[0]?.message?.content ?? "{}";
 
