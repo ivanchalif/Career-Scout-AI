@@ -1,7 +1,7 @@
 import type { DiscoveryProgress } from "@workspace/db";
 import { bayAreaFilterReason } from "./bayAreaFilter";
 import { isHiddenByWorkday } from "./workdayFilter";
-import { fakeJobCompanies, fakeJobCompanyMatch } from "./postingFilters";
+import { fakeJobCompanies, fakeJobCompanyMatch, workdayCompanies } from "./postingFilters";
 
 type Source = { id: number; provider: string; isSuppressed: boolean };
 type Posting = {
@@ -12,6 +12,7 @@ type Posting = {
 };
 type Profile = {
   fakeJobCompanies?: string[];
+  workdayCompanies?: string[];
   companyFilterSettings?: { mode: string; companies: string[]; excludeWorkday?: boolean; bayAreaNonRemoteOnly?: boolean } | null;
   titleExcludeKeywords?: string[] | null;
 };
@@ -28,6 +29,7 @@ export function eligibleSourcePostings(
 /** Same reversible visibility preferences as the dashboard; dismissal is an outcome, not a filter. */
 export function countsAsAdded(posting: Pick<Posting, "title" | "company" | "link" | "location" | "remoteType" | "jobIdentity">, profile?: Profile | null): boolean {
   if (fakeJobCompanyMatch(posting.company, profile?.fakeJobCompanies)) return false;
+  if (fakeJobCompanyMatch(posting.company, profile?.workdayCompanies)) return false;
   const settings = profile?.companyFilterSettings;
   if (isHiddenByWorkday(posting, settings) || bayAreaFilterReason(posting, settings)) return false;
   if (profile?.titleExcludeKeywords?.some(keyword => posting.title.toLowerCase().includes(keyword.toLowerCase()))) return false;
@@ -52,10 +54,14 @@ export function buildSourceHealth(
   runs: DiscoveryProgress["sourceRuns"], now = new Date(),
 ) {
   const feedbackById = new Map(feedback.map(row => [row.jobPostingId, row.kind]));
-  const blocked = fakeJobCompanies(postings.map(posting => ({
+  const withReason = postings.map(posting => ({
     ...posting, dismissalReason: feedbackById.get(posting.id),
-  })));
-  const attributed = eligibleSourcePostings(source, sources, postings, provenance, { ...profile, fakeJobCompanies: blocked });
+  }));
+  const blocked = fakeJobCompanies(withReason);
+  const blockedWorkday = workdayCompanies(withReason);
+  const attributed = eligibleSourcePostings(source, sources, postings, provenance, {
+    ...profile, fakeJobCompanies: blocked, workdayCompanies: blockedWorkday,
+  });
   const history = runs?.[String(source.id)] ?? [];
   const last = history.at(-1);
   const cutoff = now.getTime() - 30 * 86400_000;

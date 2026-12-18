@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { eq, desc, sql, gte, lte, and } from "drizzle-orm";
 import { db, userProfilesTable, syncEventsTable } from "@workspace/db";
 import { requireAuth } from "../middlewares/requireAuth";
-import { loadFakeJobCompanies } from "../lib/fakeJobCompanies";
+import { loadDismissalBlockedCompanies } from "../lib/fakeJobCompanies";
 import { fakeJobCompanyMatch } from "../lib/postingFilters";
 
 const router: IRouter = Router();
@@ -83,7 +83,8 @@ router.get("/filter-stats", requireAuth, async (req, res): Promise<void> => {
   `));
 
   const row = statsResult.rows[0] as Record<string, unknown>;
-  const blockedCompanies = await loadFakeJobCompanies(userId);
+  const { fakeJobCompanies: blockedFake, workdayCompanies: blockedWorkday } = await loadDismissalBlockedCompanies(userId);
+  const blockedCompanies = [...blockedFake, ...blockedWorkday];
   const visibilityRows = (row.visibility_rows ?? []) as Array<{ company: string; byCompany: boolean; byTitle: boolean }>;
   const companyBlockedRows = visibilityRows.filter(posting => fakeJobCompanyMatch(posting.company, blockedCompanies));
   const rawActive       = Number(row.raw_active ?? 0);

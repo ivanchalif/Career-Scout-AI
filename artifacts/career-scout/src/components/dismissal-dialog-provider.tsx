@@ -85,8 +85,8 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
         void qc.invalidateQueries({ queryKey, refetchType: "none" });
       }
       void qc.invalidateQueries({ queryKey: getGetPostingQueryKey(job.id) });
-      // Fake Job changes company-wide visibility, unlike other reason edits.
-      if (kind === "fake_job" || reason === "fake_job") {
+      // Fake Job and Workday change company-wide visibility, unlike other reason edits.
+      if (kind === "fake_job" || reason === "fake_job" || kind === "workday" || reason === "workday") {
         refresh();
       }
     } catch {
@@ -117,7 +117,7 @@ function DismissalDialog({ job, onClose }: { job: DismissedJob; onClose: () => v
           <DialogDescription>
             This job is now in Deleted. Would you like to add a reason to help refine future recommendations?
             You can skip this step or undo the dismissal.
-            {" "}Fake Job also blocks this company’s other jobs. Undo or change that reason to remove its block.
+            {" "}Fake Job and Workday also block this company’s other jobs. Undo or change that reason to remove its block.
           </DialogDescription>
         </DialogHeader>
         {reason && <p className="text-sm text-muted-foreground" role="status">Reason: {reasonLabel(reason)}</p>}

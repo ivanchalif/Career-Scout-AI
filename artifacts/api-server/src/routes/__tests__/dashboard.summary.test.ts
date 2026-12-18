@@ -52,6 +52,22 @@ describe("GET /dashboard/summary", () => {
     const response = await request(app).get("/dashboard/summary").expect(200);
     expect(response.body).toMatchObject({ totalPostings: 1, archivedPostings: 1 });
   });
+  it("excludes all roles from Workday-dismissed companies without changing archived history", async () => {
+    dbSelect
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([
+        { id: 1, title: "Workday role", company: "Example", deletedAt: new Date(), dismissalReason: "workday" },
+        { id: 2, title: "Different role", company: "Example" },
+        { id: 3, title: "Unrelated role", company: "Other" },
+      ]))
+      .mockReturnValueOnce(chain([]));
+    const { default: dashboardRouter } = await import("../dashboard");
+    const app = express();
+    app.use(dashboardRouter);
+    const response = await request(app).get("/dashboard/summary").expect(200);
+    expect(response.body).toMatchObject({ totalPostings: 1, archivedPostings: 1 });
+  });
   it("counts the retained active copy after its sibling is marked duplicate", async () => {
     dbSelect
       .mockReturnValueOnce(chain([]))

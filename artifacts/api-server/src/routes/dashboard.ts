@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, jobPostingsTable, matchReportsTable, userProfilesTable, gmailConnectionsTable, jobPostingFeedbackTable } from "@workspace/db";
 import { GetDashboardSummaryResponse } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/requireAuth";
-import { postingFilterReason, fakeJobCompanies } from "../lib/postingFilters";
+import { postingFilterReason, fakeJobCompanies, workdayCompanies } from "../lib/postingFilters";
 import { and, inArray } from "drizzle-orm";
 import { historicalDuplicateMatches } from "../lib/duplicateVisibility";
 import { loadDuplicateExceptions } from "../lib/dedup";
@@ -39,7 +39,11 @@ router.get("/dashboard/summary", requireAuth, async (req, res): Promise<void> =>
     .where(eq(jobPostingsTable.userId, userId));
 
   // Mirror the same filter chain the list endpoint uses
-  const visibility = { ...profile, fakeJobCompanies: fakeJobCompanies(allPostings) };
+  const visibility = {
+    ...profile,
+    fakeJobCompanies: fakeJobCompanies(allPostings),
+    workdayCompanies: workdayCompanies(allPostings),
+  };
   const duplicates = historicalDuplicateMatches(allPostings, await loadDuplicateExceptions(userId));
   const activeOnly = allPostings.filter((p) => !p.deletedAt && !p.closedAt && !p.appliedAt
     && !duplicates.has(p.id) && !postingFilterReason(p, visibility));

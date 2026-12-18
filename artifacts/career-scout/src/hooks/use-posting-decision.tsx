@@ -45,7 +45,7 @@ export function usePostingDecision() {
         removePostingFromCache(old, id),
       );
       refreshAll(qc, id);
-      if (reason === "fake_job") {
+      if (reason === "fake_job" || reason === "workday") {
         void qc.invalidateQueries({ queryKey: getGetOnlineDiscoverySourcesQueryKey() });
         void qc.invalidateQueries({ queryKey: getGetFilterStatsQueryKey() });
       }
