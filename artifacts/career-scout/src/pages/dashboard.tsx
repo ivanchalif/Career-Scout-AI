@@ -1631,7 +1631,7 @@ export default function DashboardPage() {
 
         {/* Auto-sweep banner */}
         {autoSweepCount != null && (
-          <div className="flex items-start gap-3 mb-4 px-3 sm:px-4 py-2.5 bg-amber-950/40 border border-amber-800/50 rounded-lg text-sm text-amber-300">
+          <div className="flex items-start gap-3 mb-4 px-3 sm:px-4 py-2.5 bg-amber-50 border border-amber-200 text-amber-900 dark:bg-amber-950/40 dark:border-amber-800/50 dark:text-amber-300 rounded-lg text-sm">
             <Layers className="w-4 h-4 shrink-0" />
             <span className="flex-1 min-w-0 break-words">
               <strong>{autoSweepCount}</strong> duplicate job{autoSweepCount === 1 ? " was" : "s were"} automatically removed this session.{" "}
@@ -2339,7 +2339,7 @@ export default function DashboardPage() {
 
                   return (
                     <div
-                      className={`rounded-b-xl border-x border-b ${isAppliedPair ? "border-orange-700/40 bg-orange-950/25 text-orange-400" : "border-amber-800/30 bg-amber-950/20 text-amber-400"}`}
+                      className={`rounded-b-xl border-x border-b ${isAppliedPair ? "border-orange-300 bg-orange-50 text-orange-800 dark:border-orange-700/40 dark:bg-orange-950/25 dark:text-orange-400" : "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800/30 dark:bg-amber-950/20 dark:text-amber-400"}`}
                       onClick={(e) => e.stopPropagation()}
                     >
                       {/* Banner row */}
@@ -2398,12 +2398,12 @@ export default function DashboardPage() {
                         </p>
                       )}
                       {isReviewing && (
-                        <div className="grid grid-cols-2 gap-px mx-4 mb-3 rounded-lg overflow-hidden border border-amber-800/20 text-xs">
+                        <div className="grid grid-cols-2 gap-px mx-4 mb-3 rounded-lg overflow-hidden border border-border text-xs">
                           {/* Self (this card) */}
-                          <div className="bg-zinc-900/60 px-3 py-2.5 flex flex-col gap-1">
-                            <p className="text-[10px] uppercase tracking-wide text-amber-700 font-semibold mb-0.5">This posting</p>
-                            <p className="font-semibold text-zinc-200 leading-tight">{posting.title}</p>
-                            <p className="text-zinc-400">{posting.company}</p>
+                          <div className="bg-card px-3 py-2.5 flex flex-col gap-1">
+                            <p className="text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-500 font-semibold mb-0.5">This posting</p>
+                            <p className="font-semibold text-foreground leading-tight">{posting.title}</p>
+                            <p className="text-muted-foreground">{posting.company}</p>
                             <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                               <StatusPill appliedAt={selfAppliedAt} deletedAt={null} company={posting.company} />
                               {selfScore != null && (
@@ -2412,20 +2412,20 @@ export default function DashboardPage() {
                                 </span>
                               )}
                             </div>
-                            {selfLocation && <p className="flex items-center gap-0.5 text-zinc-500"><MapPin className="w-2.5 h-2.5" />{selfLocation}</p>}
-                            {fmtSalary(selfSalMin, selfSalMax) && <p className="text-sky-400">{fmtSalary(selfSalMin, selfSalMax)}</p>}
-                            {posting.createdAt && <p className="text-zinc-600">{formatAdded(posting.createdAt)}</p>}
+                            {selfLocation && <p className="flex items-center gap-0.5 text-muted-foreground"><MapPin className="w-2.5 h-2.5" />{selfLocation}</p>}
+                            {fmtSalary(selfSalMin, selfSalMax) && <p className="text-indigo-600 dark:text-sky-400">{fmtSalary(selfSalMin, selfSalMax)}</p>}
+                            {posting.createdAt && <p className="text-muted-foreground">{formatAdded(posting.createdAt)}</p>}
                             {selfUrl && (
-                              <a href={selfUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-0.5 text-amber-600 hover:text-amber-400 mt-0.5">
+                              <a href={selfUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-0.5 text-amber-700 hover:text-amber-600 dark:text-amber-500 dark:hover:text-amber-400 mt-0.5">
                                 <ExternalLink className="w-2.5 h-2.5" /> View posting
                               </a>
                             )}
                           </div>
                           {/* Paired posting */}
-                          <div className="bg-zinc-900/40 px-3 py-2.5 flex flex-col gap-1">
-                            <p className="text-[10px] uppercase tracking-wide text-amber-700 font-semibold mb-0.5">Similar posting</p>
-                            <p className="font-semibold text-zinc-200 leading-tight">{pairedTitle}</p>
-                            <p className="text-zinc-400">{pairedCompany}</p>
+                          <div className="bg-muted/50 px-3 py-2.5 flex flex-col gap-1">
+                            <p className="text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-500 font-semibold mb-0.5">Similar posting</p>
+                            <p className="font-semibold text-foreground leading-tight">{pairedTitle}</p>
+                            <p className="text-muted-foreground">{pairedCompany}</p>
                             <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                               <StatusPill appliedAt={pairedAppliedAt} deletedAt={pairedDeletedAt} company={pairedCompany} />
                               {pairedScore != null && (

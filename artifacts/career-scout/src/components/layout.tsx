@@ -4,6 +4,7 @@ import { Link, useLocation } from "wouter";
 import { LayoutDashboard, User, LogOut, Radar, Mail, BarChart2, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ThemeToggle, useTheme } from "@/lib/theme";
 import {
   Tooltip,
   TooltipContent,
@@ -32,6 +33,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const { signOut } = useClerk();
   const [location] = useLocation();
   const [collapsed, setCollapsed] = useState(getInitialCollapsed);
+  const { theme } = useTheme();
 
   const initials = user
     ? `${user.firstName?.charAt(0) ?? ""}${user.lastName?.charAt(0) ?? ""}`.toUpperCase() || user.emailAddresses[0]?.emailAddress?.charAt(0)?.toUpperCase() || "U"
@@ -133,8 +135,24 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {/* Sign out */}
-          <div className="p-2 border-t border-sidebar-border">
+          {/* Theme toggle & Sign out */}
+          <div className="p-2 border-t border-sidebar-border flex flex-col gap-1">
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <div>
+                  <ThemeToggle
+                    compact={collapsed}
+                    className={collapsed ? "w-full justify-center px-2" : ""}
+                    testId="sidebar-theme-toggle"
+                  />
+                </div>
+              </TooltipTrigger>
+              {collapsed && (
+                <TooltipContent side="right">
+                  {theme === "dark" ? "Light mode" : "Dark mode"}
+                </TooltipContent>
+              )}
+            </Tooltip>
             <Tooltip delayDuration={0}>
               <TooltipTrigger asChild>
                 <Button
@@ -159,6 +177,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Main content */}
         <main className="flex-1 min-w-0 overflow-auto pb-16 md:pb-0">
+          {/* Mobile top header with brand + theme toggle */}
+          <div className="md:hidden sticky top-0 z-40 flex items-center justify-between px-4 h-12 bg-sidebar/95 backdrop-blur border-b border-sidebar-border">
+            <div className="flex items-center gap-2">
+              <div className="flex items-center justify-center w-7 h-7 rounded-md bg-indigo-600/20">
+                <Radar className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
+              </div>
+              <span className="text-sm font-semibold text-foreground tracking-tight">Career Scout</span>
+            </div>
+            <ThemeToggle compact testId="mobile-theme-toggle" />
+          </div>
           {children}
         </main>
 

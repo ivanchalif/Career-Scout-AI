@@ -15,15 +15,15 @@ export function PreferenceBadge({ posting }: { posting: JobPosting }) {
       >
         Your choices <span className="tabular-nums">{adjustment > 0 ? "+" : ""}{adjustment}</span>
       </summary>
-      <div className="mt-2 max-w-sm rounded-lg border border-slate-600 bg-slate-900 p-3 text-xs leading-relaxed text-slate-200">
-        <p className="font-semibold text-slate-100">
+      <div className="mt-2 max-w-sm rounded-lg border border-border bg-popover p-3 text-xs leading-relaxed text-popover-foreground shadow-md">
+        <p className="font-semibold text-foreground">
           {adjustment > 0 ? "Higher priority" : adjustment < 0 ? "Lower priority" : "Balanced signals"} from your choices
         </p>
         <p className="mt-1">This is a ranking adjustment in points, not your Profile fit score or a judgment of your abilities.</p>
         <ul className="mt-2 list-disc space-y-1 pl-4">
           {posting.preferenceReasons?.map((reason, index) => <li key={`${index}-${reason}`}>{reason}</li>)}
         </ul>
-        {posting.rolePreference && <div className="mt-2 space-y-1 border-t border-slate-700 pt-2">
+        {posting.rolePreference && <div className="mt-2 space-y-1 border-t border-border pt-2">
           <p className="font-medium">Seniority and domain · {({
             pending: "Analysis pending", uncertain: "Uncertain · no negative inference",
             current: "Current analysis", disabled: "Learning disabled",
@@ -34,7 +34,7 @@ export function PreferenceBadge({ posting }: { posting: JobPosting }) {
           {posting.rolePreference.status === "current" && !posting.rolePreference.reasons.length && <p>No sufficiently supported preference pattern. This job remains eligible.</p>}
           <p>Updated {new Date(posting.rolePreference.updatedAt).toLocaleString()}. Uncertain scope or domain stays neutral. This learning never hides a job.</p>
         </div>}
-        <p className="mt-2 text-slate-300">
+        <p className="mt-2 text-muted-foreground">
           General choice signals above were recorded at import. Seniority and domain learning refreshes in the background after responses change.
           Applied is a moderate positive signal; More like this is stronger. Duplicates, closed jobs, and dismissals without a reason do not teach dislike of a role.
         </p>

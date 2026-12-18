@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Radar, BarChart3, Mail, Zap, ArrowRight, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/lib/theme";
 
 const features = [
   {
@@ -38,14 +39,15 @@ export default function LandingPage() {
           </div>
           <span className="font-semibold text-foreground tracking-tight">Career Scout</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle compact testId="landing-theme-toggle" />
           <Link href="/sign-in">
             <Button variant="ghost" size="sm" data-testid="nav-sign-in">
               Sign in
             </Button>
           </Link>
           <Link href="/sign-up">
-            <Button size="sm" className="bg-indigo-600 hover:bg-indigo-500" data-testid="nav-sign-up">
+            <Button size="sm" className="bg-indigo-600 hover:bg-indigo-500 text-white" data-testid="nav-sign-up">
               Get started
             </Button>
           </Link>

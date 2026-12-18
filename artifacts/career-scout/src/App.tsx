@@ -5,6 +5,7 @@ import { Switch, Route, Redirect, useLocation, Router as WouterRouter } from "wo
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { DismissalDialogProvider } from "@/components/dismissal-dialog-provider";
+import { ThemeProvider, useTheme, type Theme } from "@/lib/theme";
 import LandingPage from "@/pages/landing";
 const DashboardPage = lazy(() => import("@/pages/dashboard"));
 const PostingDetailPage = lazy(() => import("@/pages/posting-detail"));
@@ -36,54 +37,78 @@ function stripBase(path: string): string {
     : path;
 }
 
-const clerkAppearance = {
-  theme: shadcn,
-  cssLayerName: "clerk",
-  options: {
-    logoPlacement: "inside" as const,
-    logoLinkUrl: basePath || "/",
-    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
-  },
-  variables: {
-    colorPrimary: "#6366f1",
-    colorForeground: "#e2e8f0",
-    colorMutedForeground: "#64748b",
-    colorDanger: "#ef4444",
-    colorBackground: "#0f172a",
-    colorInput: "#1e2a3a",
-    colorInputForeground: "#e2e8f0",
-    colorNeutral: "#334155",
-    fontFamily: "Inter, sans-serif",
-    borderRadius: "0.5rem",
-  },
-  elements: {
-    rootBox: "w-full",
-    cardBox: "bg-[#0f1929] rounded-2xl w-[440px] max-w-full overflow-hidden border border-[#1e2a3a] shadow-2xl",
-    card: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    headerTitle: "text-white font-semibold text-xl",
-    headerSubtitle: "text-slate-400",
-    socialButtonsBlockButtonText: "text-slate-200",
-    formFieldLabel: "text-slate-300 text-sm",
-    footerActionLink: "text-indigo-400 hover:text-indigo-300",
-    footerActionText: "text-slate-400",
-    dividerText: "text-slate-500",
-    identityPreviewEditButton: "text-indigo-400",
-    formFieldSuccessText: "text-emerald-400",
-    alertText: "text-red-400",
-    logoBox: "h-10",
-    logoImage: "h-8 w-8",
-    socialButtonsBlockButton: "border-[#1e2a3a] bg-[#1a2744] hover:bg-[#1e2f55] text-slate-200",
-    formButtonPrimary: "bg-indigo-600 hover:bg-indigo-500 text-white",
-    formFieldInput: "bg-[#1e2a3a] border-[#334155] text-slate-100",
-    footerAction: "bg-transparent",
-    dividerLine: "bg-[#1e2a3a]",
-    alert: "bg-red-950/40 border-red-800",
-    otpCodeFieldInput: "bg-[#1e2a3a] border-[#334155] text-slate-100",
-    formFieldRow: "",
-    main: "",
-  },
-};
+function buildClerkAppearance(theme: Theme) {
+  const isDark = theme === "dark";
+  return {
+    theme: shadcn,
+    cssLayerName: "clerk",
+    options: {
+      logoPlacement: "inside" as const,
+      logoLinkUrl: basePath || "/",
+      logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+    },
+    variables: isDark
+      ? {
+          colorPrimary: "#6366f1",
+          colorForeground: "#e2e8f0",
+          colorMutedForeground: "#64748b",
+          colorDanger: "#ef4444",
+          colorBackground: "#0f172a",
+          colorInput: "#1e2a3a",
+          colorInputForeground: "#e2e8f0",
+          colorNeutral: "#334155",
+          fontFamily: "Inter, sans-serif",
+          borderRadius: "0.5rem",
+        }
+      : {
+          colorPrimary: "#4f46e5",
+          colorForeground: "#0f172a",
+          colorMutedForeground: "#64748b",
+          colorDanger: "#dc2626",
+          colorBackground: "#ffffff",
+          colorInput: "#f8fafc",
+          colorInputForeground: "#0f172a",
+          colorNeutral: "#cbd5e1",
+          fontFamily: "Inter, sans-serif",
+          borderRadius: "0.5rem",
+        },
+    elements: {
+      rootBox: "w-full",
+      cardBox: isDark
+        ? "bg-[#0f1929] rounded-2xl w-[440px] max-w-full overflow-hidden border border-[#1e2a3a] shadow-2xl"
+        : "bg-card rounded-2xl w-[440px] max-w-full overflow-hidden border border-border shadow-xl",
+      card: "!shadow-none !border-0 !bg-transparent !rounded-none",
+      footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
+      headerTitle: isDark ? "text-white font-semibold text-xl" : "text-foreground font-semibold text-xl",
+      headerSubtitle: isDark ? "text-slate-400" : "text-muted-foreground",
+      socialButtonsBlockButtonText: isDark ? "text-slate-200" : "text-foreground",
+      formFieldLabel: isDark ? "text-slate-300 text-sm" : "text-foreground text-sm",
+      footerActionLink: isDark ? "text-indigo-400 hover:text-indigo-300" : "text-indigo-600 hover:text-indigo-500",
+      footerActionText: isDark ? "text-slate-400" : "text-muted-foreground",
+      dividerText: isDark ? "text-slate-500" : "text-muted-foreground",
+      identityPreviewEditButton: isDark ? "text-indigo-400" : "text-indigo-600",
+      formFieldSuccessText: isDark ? "text-emerald-400" : "text-emerald-600",
+      alertText: isDark ? "text-red-400" : "text-red-600",
+      logoBox: "h-10",
+      logoImage: "h-8 w-8",
+      socialButtonsBlockButton: isDark
+        ? "border-[#1e2a3a] bg-[#1a2744] hover:bg-[#1e2f55] text-slate-200"
+        : "border-border bg-secondary hover:bg-muted text-foreground",
+      formButtonPrimary: "bg-indigo-600 hover:bg-indigo-500 text-white",
+      formFieldInput: isDark
+        ? "bg-[#1e2a3a] border-[#334155] text-slate-100"
+        : "bg-background border-input text-foreground",
+      footerAction: "bg-transparent",
+      dividerLine: isDark ? "bg-[#1e2a3a]" : "bg-border",
+      alert: isDark ? "bg-red-950/40 border-red-800" : "bg-red-50 border-red-200",
+      otpCodeFieldInput: isDark
+        ? "bg-[#1e2a3a] border-[#334155] text-slate-100"
+        : "bg-background border-input text-foreground",
+      formFieldRow: "",
+      main: "",
+    },
+  };
+}
 
 function SignInPage() {
   return (
@@ -170,6 +195,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 function ClerkProviderWithRoutes() {
   const [, setLocation] = useLocation();
+  const { theme } = useTheme();
+  const clerkAppearance = buildClerkAppearance(theme);
 
   return (
     <ClerkProvider
@@ -255,9 +282,11 @@ function ClerkProviderWithRoutes() {
 
 function App() {
   return (
-    <WouterRouter base={basePath}>
-      <ClerkProviderWithRoutes />
-    </WouterRouter>
+    <ThemeProvider>
+      <WouterRouter base={basePath}>
+        <ClerkProviderWithRoutes />
+      </WouterRouter>
+    </ThemeProvider>
   );
 }
 
