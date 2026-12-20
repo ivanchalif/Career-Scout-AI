@@ -27,7 +27,7 @@ export function PostingDecisionControls({
               type="button"
               variant="ghost"
               size="icon"
-              className={`w-9 h-9 sm:w-8 sm:h-8 ${duplicate ? "text-muted-foreground hover:text-foreground hover:bg-muted/60" : on ? "text-indigo-300 bg-indigo-950/40" : "text-muted-foreground hover:text-indigo-300"}`}
+              className={`w-9 h-9 sm:w-8 sm:h-8 ${duplicate ? "text-muted-foreground hover:text-foreground hover:bg-muted/60" : on ? "text-indigo-700 bg-indigo-100 dark:text-indigo-300 dark:bg-indigo-950/40" : "text-muted-foreground hover:text-indigo-700 dark:hover:text-indigo-300"}`}
               aria-pressed={duplicate ? undefined : on}
               aria-label={duplicate ? "Flag as duplicate" : "More like this"}
               disabled={pending}

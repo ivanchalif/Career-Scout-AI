@@ -1181,13 +1181,13 @@ export default function DashboardPage() {
 
         {(gmailSyncing || onlineProcessing) && (
           <div
-            className="mb-4 flex flex-col gap-2 rounded-xl border border-indigo-800/40 bg-indigo-950/25 px-4 py-3"
+            className="mb-4 flex flex-col gap-2 rounded-xl border border-indigo-200 bg-indigo-50 dark:border-indigo-800/40 dark:bg-indigo-950/25 px-4 py-3"
             role="status"
             aria-live="polite"
             data-testid="job-processing-status"
           >
             {gmailSyncing && (
-              <div className="flex items-center gap-2 text-sm text-indigo-200" data-testid="gmail-processing-indicator">
+              <div className="flex items-center gap-2 text-sm text-indigo-900 dark:text-indigo-200" data-testid="gmail-processing-indicator">
                 <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
                 <span data-testid="gmail-sync-progress">
                   {gmailProgressText}. AI scoring runs separately.
@@ -1215,7 +1215,7 @@ export default function DashboardPage() {
                   {discoveryStatus?.lastRunAt ? ` · ${formatAdded(discoveryStatus.lastRunAt)} · ${discoveryStatus.lastImported} added` : ""}
                 </span>
                 {discoverySources.some((source) => source.health?.color === "red") && (
-                  <span className="ml-1.5 text-red-300" data-testid="discovery-source-health-alert">
+                  <span className="ml-1.5 text-red-700 dark:text-red-300 font-medium" data-testid="discovery-source-health-alert">
                     · Needs review: {discoverySources.filter((source) => source.health?.color === "red").length}
                   </span>
                 )}
@@ -1247,11 +1247,11 @@ export default function DashboardPage() {
             </div>
             {gmailStatus?.connected && !gmailReconnectRequired ? (
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-border/60 pt-2 xl:justify-end xl:border-t-0 xl:border-l xl:pl-3 xl:pt-0" data-testid="gmail-connected-banner">
-                <Mail className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                <Mail className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                 <div className="min-w-0 flex-1 text-xs xl:flex-none xl:text-right">
-                  <span className="font-medium text-emerald-300">Gmail</span>
-                  {gmailStatus.email && <span className="ml-1 text-emerald-400/70 break-all">{gmailStatus.email}</span>}
-                  <span className="block text-[11px] text-emerald-400/60">
+                  <span className="font-medium text-emerald-800 dark:text-emerald-300">Gmail</span>
+                  {gmailStatus.email && <span className="ml-1 text-emerald-700 dark:text-emerald-400/70 break-all">{gmailStatus.email}</span>}
+                  <span className="block text-[11px] text-emerald-800/80 dark:text-emerald-400/60">
                     {gmailStatus.lastSyncedAt
                       ? `Last synced ${new Date(gmailStatus.lastSyncedAt).toLocaleString()}`
                       : "Not yet synced — click Sync to import job emails"}
@@ -1263,7 +1263,7 @@ export default function DashboardPage() {
                   onClick={onSyncGmail}
                   disabled={gmailSyncing}
                   aria-busy={gmailSyncing}
-                  className="h-7 gap-1.5 px-2 text-xs text-emerald-400 border-emerald-700 hover:bg-emerald-950/50"
+                  className="h-7 gap-1.5 px-2 text-xs text-emerald-800 border-emerald-300 hover:bg-emerald-50 dark:text-emerald-400 dark:border-emerald-700 dark:hover:bg-emerald-950/50"
                   data-testid="gmail-sync-button"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${gmailSyncing ? "animate-spin" : ""}`} />
@@ -1284,12 +1284,12 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div
-                className={`flex min-w-0 items-center gap-2 border-t pt-2 xl:justify-end xl:border-t-0 xl:border-l xl:pl-3 xl:pt-0 ${gmailReconnectRequired ? "border-amber-800/50" : "border-border/60"}`}
+                className={`flex min-w-0 items-center gap-2 border-t pt-2 xl:justify-end xl:border-t-0 xl:border-l xl:pl-3 xl:pt-0 ${gmailReconnectRequired ? "border-amber-300 dark:border-amber-800/50" : "border-border/60"}`}
                 data-testid="gmail-connect-banner"
                 role={gmailReconnectRequired ? "alert" : undefined}
               >
-                <Mail className={`h-4 w-4 shrink-0 ${gmailReconnectRequired ? "text-amber-400" : "text-indigo-400"}`} aria-hidden="true" />
-                <p className={`min-w-0 flex-1 text-xs xl:flex-none xl:text-right ${gmailReconnectRequired ? "text-amber-300" : "text-indigo-300"}`} title={gmailReconnectRequired
+                <Mail className={`h-4 w-4 shrink-0 ${gmailReconnectRequired ? "text-amber-700 dark:text-amber-400" : "text-indigo-700 dark:text-indigo-400"}`} aria-hidden="true" />
+                <p className={`min-w-0 flex-1 text-xs xl:flex-none xl:text-right ${gmailReconnectRequired ? "text-amber-800 dark:text-amber-300" : "text-indigo-800 dark:text-indigo-300"}`} title={gmailReconnectRequired
                   ? "Reconnect your Gmail account to resume importing jobs. Your existing jobs are safe."
                   : "Automatically import job emails and score them against your profile"}>
                   {gmailReconnectRequired ? "Gmail access expired. Your jobs are safe." : "Import job emails automatically"}
@@ -1297,7 +1297,7 @@ export default function DashboardPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 shrink-0 gap-1.5 px-2 text-xs text-indigo-400 border-indigo-700 hover:bg-indigo-950/50"
+                  className="h-7 shrink-0 gap-1.5 px-2 text-xs text-indigo-700 border-indigo-300 hover:bg-indigo-50 dark:text-indigo-400 dark:border-indigo-700 dark:hover:bg-indigo-950/50"
                   data-testid="gmail-connect-button"
                   onClick={handleConnectGmail}
                 >
@@ -1643,7 +1643,7 @@ export default function DashboardPage() {
               </button>
             </span>
             <button
-              className="text-amber-400/60 hover:text-amber-300 transition-colors shrink-0"
+              className="text-amber-700 hover:text-amber-900 dark:text-amber-400/60 dark:hover:text-amber-300 transition-colors shrink-0"
               onClick={() => setAutoSweepCount(null)}
               aria-label="Dismiss"
             >
@@ -1698,7 +1698,7 @@ export default function DashboardPage() {
             onClick={() => setShowFilters((v) => !v)}
             aria-label={showFilters ? "Hide filters" : "Show filters"}
             aria-expanded={showFilters}
-            className={`gap-1.5 shrink-0 mr-3 h-8 px-2 ${showFilters ? "border-indigo-500 text-indigo-400" : ""}`}
+            className={`gap-1.5 shrink-0 mr-3 h-8 px-2 ${showFilters ? "border-indigo-500 text-indigo-700 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30" : ""}`}
             data-testid="filter-button"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -1717,14 +1717,14 @@ export default function DashboardPage() {
             data-testid="tab-active"
             className={`px-2 sm:px-4 py-2 text-xs font-medium border-b-2 transition-colors -mb-px flex items-center gap-1 shrink-0 ${
               activeTab === "active"
-                ? "border-indigo-500 text-indigo-400"
+                ? "border-indigo-600 text-indigo-700 dark:border-indigo-500 dark:text-indigo-400"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             Active
             {summary != null && (
-              <span className={`text-[10px] font-semibold px-1 py-0.5 rounded-full ${
-                activeTab === "active" ? "bg-indigo-500/20 text-indigo-300" : "bg-muted text-muted-foreground"
+              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                activeTab === "active" ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300" : "bg-muted text-muted-foreground"
               }`}>
                 {summary.totalPostings}
               </span>
@@ -1738,14 +1738,14 @@ export default function DashboardPage() {
             data-testid="tab-applied"
             className={`px-2 sm:px-4 py-2 text-xs font-medium border-b-2 transition-colors -mb-px flex items-center gap-1 shrink-0 ${
               activeTab === "applied"
-                ? "border-indigo-500 text-indigo-400"
+                ? "border-indigo-600 text-indigo-700 dark:border-indigo-500 dark:text-indigo-400"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             Applied
             {summary != null && (
-              <span className={`text-[10px] font-semibold px-1 py-0.5 rounded-full ${
-                activeTab === "applied" ? "bg-indigo-500/20 text-indigo-300" : "bg-muted text-muted-foreground"
+              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                activeTab === "applied" ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300" : "bg-muted text-muted-foreground"
               }`}>
                 {summary.appliedPostings ?? 0}
               </span>
@@ -1759,14 +1759,14 @@ export default function DashboardPage() {
             data-testid="tab-deleted"
             className={`px-2 sm:px-4 py-2 text-xs font-medium border-b-2 transition-colors -mb-px flex items-center gap-1 shrink-0 ${
               activeTab === "deleted"
-                ? "border-red-500 text-red-400"
+                ? "border-red-600 text-red-700 dark:border-red-500 dark:text-red-400"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             Deleted
             {summary != null && (summary.archivedPostings ?? 0) > 0 && (
-              <span className={`text-[10px] font-semibold px-1 py-0.5 rounded-full ${
-                activeTab === "deleted" ? "bg-red-500/20 text-red-300" : "bg-muted text-muted-foreground"
+              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                activeTab === "deleted" ? "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300" : "bg-muted text-muted-foreground"
               }`}>
                 {summary.archivedPostings}
               </span>
@@ -1870,7 +1870,7 @@ export default function DashboardPage() {
                       {(titleExcludeQ.data?.keywords ?? []).map((kw) => (
                         <span
                           key={kw}
-                          className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border bg-red-950/40 text-red-300 border-red-800/30"
+                          className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border bg-red-50 text-red-800 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/30"
                         >
                           {kw}
                           <button
@@ -1878,7 +1878,7 @@ export default function DashboardPage() {
                             aria-label={`Remove blocked title keyword ${kw}`}
                             onClick={() => removeTitleExcludeKeyword(kw)}
                             disabled={updateTitleExcludeMutation.isPending}
-                            className="ml-0.5 text-red-400 hover:text-red-200 disabled:opacity-50"
+                            className="ml-0.5 text-red-700 hover:text-red-900 dark:text-red-400 dark:hover:text-red-200 disabled:opacity-50"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -2177,7 +2177,7 @@ export default function DashboardPage() {
                           </span>
                         )}
                         {(posting.salaryMin || posting.salaryMax) && (
-                          <span className="text-xs text-sky-400 font-medium">
+                          <span className="text-xs text-indigo-700 dark:text-sky-400 font-medium">
                             {posting.salaryMin && posting.salaryMax
                               ? `$${(posting.salaryMin / 1000).toFixed(0)}k–$${(posting.salaryMax / 1000).toFixed(0)}k`
                               : posting.salaryMin
@@ -2212,7 +2212,7 @@ export default function DashboardPage() {
                       {report?.matchedSkills && report.matchedSkills.length > 0 && (
                         <div className="hidden sm:flex flex-wrap gap-1 mt-2">
                           {report.matchedSkills.slice(0, 4).map((skill) => (
-                            <span key={skill} className="text-xs px-2 py-0.5 rounded-full bg-sky-950/40 text-sky-400 border border-sky-800/30">
+                            <span key={skill} className="text-xs px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 dark:bg-sky-950/40 dark:text-sky-400 dark:border-sky-800/30">
                               {skill}
                             </span>
                           ))}
@@ -2304,22 +2304,22 @@ export default function DashboardPage() {
 
                   function StatusPill({ appliedAt, deletedAt, company }: { appliedAt: string | null; deletedAt: string | null; company: string }) {
                     if (deletedAt) return (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] bg-red-950/50 text-red-400 border border-red-800/40">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-red-100 text-red-800 border border-red-200 dark:bg-red-950/50 dark:text-red-400 dark:border-red-800/40">
                         Deleted
                       </span>
                     );
                     if (appliedAt) return (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] bg-sky-950/50 text-sky-400 border border-sky-800/40">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-indigo-100 text-indigo-800 border border-indigo-200 dark:bg-sky-950/50 dark:text-sky-400 dark:border-sky-800/40">
                         <CheckCircle2 className="w-2.5 h-2.5" /> Applied
                       </span>
                     );
                     if (isBlocked(company)) return (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] bg-orange-950/50 text-orange-400 border border-orange-800/40">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-900 border border-amber-300 dark:bg-orange-950/50 dark:text-orange-400 dark:border-orange-800/40">
                         Blocked
                       </span>
                     );
                     return (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-950/40 text-emerald-400 border border-emerald-800/30">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/30">
                         Active
                       </span>
                     );
@@ -2363,26 +2363,26 @@ export default function DashboardPage() {
                         <button
                           type="button"
                           aria-expanded={isReviewing}
-                          className={`flex items-center gap-0.5 hover:text-white ${isAppliedPair ? "text-orange-400" : "text-amber-400"}`}
+                          className={`flex items-center gap-0.5 ${isAppliedPair ? "text-orange-800 hover:text-orange-950 dark:text-orange-400 dark:hover:text-white" : "text-amber-800 hover:text-amber-950 dark:text-amber-400 dark:hover:text-white"}`}
                           onClick={() => toggleReviewNearDup(posting.id)}
                           title={isReviewing ? "Hide comparison" : "Review both roles"}
                         >
                           {isReviewing ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                           <span className="font-medium">Review</span>
                         </button>
-                        <span className={`select-none ${isAppliedPair ? "text-orange-800/60" : "text-amber-800/60"}`}>·</span>
+                        <span className={`select-none ${isAppliedPair ? "text-orange-400 dark:text-orange-800/60" : "text-amber-400 dark:text-amber-800/60"}`}>·</span>
                         <button
                           type="button"
-                          className={`font-medium underline underline-offset-2 ${isAppliedPair ? "text-orange-300 hover:text-orange-100" : "hover:text-amber-200"}`}
+                          className={`font-medium underline underline-offset-2 ${isAppliedPair ? "text-orange-900 hover:text-orange-950 dark:text-orange-300 dark:hover:text-orange-100" : "text-amber-900 hover:text-amber-950 dark:text-amber-300 dark:hover:text-amber-200"}`}
                           onClick={() => flagAsDuplicate(posting.id)}
                           disabled={decision.pending}
                         >
                           Flag as duplicate
                         </button>
-                        <span className={`select-none ${isAppliedPair ? "text-orange-800/60" : "text-amber-800/60"}`}>·</span>
+                        <span className={`select-none ${isAppliedPair ? "text-orange-400 dark:text-orange-800/60" : "text-amber-400 dark:text-amber-800/60"}`}>·</span>
                         <button
                           type="button"
-                          className={`${isAppliedPair ? "text-orange-700 hover:text-orange-500" : "text-amber-600 hover:text-amber-400"}`}
+                          className={`${isAppliedPair ? "text-orange-800 hover:text-orange-950 dark:text-orange-400 dark:hover:text-orange-300" : "text-amber-800 hover:text-amber-950 dark:text-amber-500 dark:hover:text-amber-300"}`}
                           onClick={() => dismissNearDup(posting.id)}
                           disabled={savingDistinctPair !== null}
                           aria-busy={savingDistinctPair === [entry.id1, entry.id2].sort((a, b) => a - b).join(":")}
@@ -2434,11 +2434,11 @@ export default function DashboardPage() {
                                 </span>
                               )}
                             </div>
-                            {pairedLocation && <p className="flex items-center gap-0.5 text-zinc-500"><MapPin className="w-2.5 h-2.5" />{pairedLocation}</p>}
-                            {fmtSalary(pairedSalMin, pairedSalMax) && <p className="text-sky-400">{fmtSalary(pairedSalMin, pairedSalMax)}</p>}
-                            {pairedCreatedAt && <p className="text-zinc-600">{formatAdded(pairedCreatedAt)}</p>}
+                            {pairedLocation && <p className="flex items-center gap-0.5 text-muted-foreground"><MapPin className="w-2.5 h-2.5" />{pairedLocation}</p>}
+                            {fmtSalary(pairedSalMin, pairedSalMax) && <p className="text-indigo-700 dark:text-sky-400">{fmtSalary(pairedSalMin, pairedSalMax)}</p>}
+                            {pairedCreatedAt && <p className="text-muted-foreground">{formatAdded(pairedCreatedAt)}</p>}
                             {pairedUrl && (
-                              <a href={pairedUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-0.5 text-amber-600 hover:text-amber-400 mt-0.5">
+                              <a href={pairedUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-0.5 text-amber-700 hover:text-amber-600 dark:text-amber-500 dark:hover:text-amber-400 mt-0.5">
                                 <ExternalLink className="w-2.5 h-2.5" /> View posting
                               </a>
                             )}

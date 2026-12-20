@@ -172,21 +172,21 @@ export default function MetricsPage() {
                   label="Shown on dashboard"
                   value={pf!.shownOnDashboard}
                   sub="after all filters"
-                  color="text-emerald-400"
+                  color="text-emerald-700 dark:text-emerald-400"
                   pct={pct(pf!.shownOnDashboard, rawActive)}
                 />
                 <StatTile
                   label="Hidden by company"
                   value={pf!.hiddenByCompany}
                   sub={pf!.companyFilterMode === "off" ? "filter off" : `${pf!.companyFilterMode} · ${pf!.companyFilterCount} co.`}
-                  color="text-amber-400"
+                  color="text-amber-700 dark:text-amber-400"
                   pct={pct(pf!.hiddenByCompany, rawActive)}
                 />
                 <StatTile
                   label="Hidden by title kw"
                   value={pf!.hiddenByTitleKeywords}
                   sub={`${pf!.titleKeywordCount} keyword${pf!.titleKeywordCount === 1 ? "" : "s"}`}
-                  color="text-rose-400"
+                  color="text-rose-700 dark:text-rose-400"
                   pct={pct(pf!.hiddenByTitleKeywords, rawActive)}
                 />
               </div>
@@ -216,7 +216,7 @@ export default function MetricsPage() {
                   </span>
                 </p>
                 {data.syncHistory.length > 0 && (
-                  <button type="button" onClick={() => setShowHistory((v) => !v)} className="text-xs text-indigo-400 hover:underline shrink-0">
+                  <button type="button" onClick={() => setShowHistory((v) => !v)} className="text-xs text-indigo-700 dark:text-indigo-400 hover:underline shrink-0">
                     {showHistory ? "Hide log" : "Show log"}
                   </button>
                 )}
@@ -236,13 +236,13 @@ export default function MetricsPage() {
                   label="Jobs extracted"
                   value={totalExtracted}
                   sub="by AI (one email → many jobs)"
-                  color="text-indigo-400"
+                  color="text-indigo-700 dark:text-indigo-400"
                 />
                 <StatTile
                   label="Jobs imported"
                   value={data.totalJobsImported}
                   sub="new to DB"
-                  color="text-emerald-400"
+                  color="text-emerald-700 dark:text-emerald-400"
                   pct={pct(data.totalJobsImported, totalExtracted)}
                 />
               </div>
@@ -253,21 +253,21 @@ export default function MetricsPage() {
                     label="Active dups"
                     value={data.totalSkippedActiveDup}
                     sub="already in dashboard"
-                    color="text-sky-400"
+                    color="text-indigo-700 dark:text-sky-400"
                     pct={pct(data.totalSkippedActiveDup, totalSkipped)}
                   />
                   <StatTile
                     label="You dismissed"
                     value={data.totalSkippedUserDeleted}
                     sub="previously deleted"
-                    color="text-amber-400"
+                    color="text-amber-700 dark:text-amber-400"
                     pct={pct(data.totalSkippedUserDeleted, totalSkipped)}
                   />
                   <StatTile
                     label="Applied role"
                     value={data.totalSkippedApplied}
                     sub="already applied"
-                    color="text-violet-400"
+                    color="text-indigo-700 dark:text-violet-400"
                     pct={pct(data.totalSkippedApplied, totalSkipped)}
                   />
                 </div>
@@ -300,15 +300,15 @@ export default function MetricsPage() {
                             </td>
                             <td className="px-3 py-2 text-right text-muted-foreground">~{ev.emailsPreFilter}</td>
                             <td className="px-3 py-2 text-right">{ev.emailsFetched}</td>
-                            <td className="px-3 py-2 text-right text-indigo-400">{ev.jobsExtracted}</td>
-                            <td className="px-3 py-2 text-right text-emerald-400">
+                            <td className="px-3 py-2 text-right text-indigo-700 dark:text-indigo-400">{ev.jobsExtracted}</td>
+                            <td className="px-3 py-2 text-right text-emerald-700 dark:text-emerald-400">
                               {ev.jobsImported}
-                              {imp != null && <span className="ml-1 text-emerald-400/60">{imp}%</span>}
+                              {imp != null && <span className="ml-1 text-emerald-700/80 dark:text-emerald-400/60">{imp}%</span>}
                             </td>
                             <td className="px-3 py-2 text-right text-muted-foreground">{ev.jobsSkippedDedup}</td>
-                            <td className="px-3 py-2 text-right text-sky-400">{ev.jobsSkippedActiveDup}</td>
-                            <td className="px-3 py-2 text-right text-amber-400">{ev.jobsSkippedUserDeleted}</td>
-                            <td className="px-3 py-2 text-right text-violet-400">{ev.jobsSkippedApplied}</td>
+                            <td className="px-3 py-2 text-right text-indigo-700 dark:text-sky-400">{ev.jobsSkippedActiveDup}</td>
+                            <td className="px-3 py-2 text-right text-amber-700 dark:text-amber-400">{ev.jobsSkippedUserDeleted}</td>
+                            <td className="px-3 py-2 text-right text-indigo-700 dark:text-violet-400">{ev.jobsSkippedApplied}</td>
                           </tr>
                         );
                       })}

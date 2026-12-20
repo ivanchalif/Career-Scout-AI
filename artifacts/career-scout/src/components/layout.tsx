@@ -67,7 +67,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   className={`flex items-center gap-3 h-full transition-colors hover:opacity-80 ${collapsed ? "justify-center w-full" : "pl-4 flex-1 min-w-0"}`}
                 >
                   <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600/20 shrink-0">
-                    <Radar className="w-5 h-5 text-indigo-400" />
+                    <Radar className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
                   </div>
                   {!collapsed && (
                     <span className="font-semibold text-foreground tracking-tight whitespace-nowrap overflow-hidden">

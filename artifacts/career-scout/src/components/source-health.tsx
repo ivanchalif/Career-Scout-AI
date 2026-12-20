@@ -1,9 +1,9 @@
 import type { OnlineDiscoverySourceHealth } from "@workspace/api-client-react";
 
 const tones = {
-  green: { dot: "bg-emerald-400", text: "text-emerald-300" },
-  yellow: { dot: "bg-yellow-400", text: "text-yellow-200" },
-  red: { dot: "bg-red-400", text: "text-red-300" },
+  green: { dot: "bg-emerald-600 dark:bg-emerald-400", text: "text-emerald-700 dark:text-emerald-300" },
+  yellow: { dot: "bg-amber-600 dark:bg-yellow-400", text: "text-amber-800 dark:text-yellow-200" },
+  red: { dot: "bg-red-600 dark:bg-red-400", text: "text-red-700 dark:text-red-300" },
 };
 
 export function SourceHealth({ health, name }: { health?: OnlineDiscoverySourceHealth; name: string }) {

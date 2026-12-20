@@ -287,9 +287,9 @@ export default function PostingDetailPage({ id }: { id: number }) {
 
               {/* AI reasoning */}
               {report?.reasoning && (
-                <div className="mt-4 p-3 bg-indigo-950/30 border border-indigo-800/30 rounded-lg">
-                  <p className="text-xs font-medium text-indigo-400 mb-1">AI Analysis</p>
-                  <p className="text-sm text-foreground/80" data-testid="ai-reasoning">{report.reasoning}</p>
+                <div className="mt-4 p-3 bg-indigo-50 border border-indigo-200 dark:bg-indigo-950/30 dark:border-indigo-800/30 rounded-lg">
+                  <p className="text-xs font-medium text-indigo-700 dark:text-indigo-400 mb-1">AI Analysis</p>
+                  <p className="text-sm text-foreground/85" data-testid="ai-reasoning">{report.reasoning}</p>
                 </div>
               )}
 
@@ -348,7 +348,7 @@ export default function PostingDetailPage({ id }: { id: number }) {
                   <p className="text-xs text-muted-foreground">
                     Compensation gap:{" "}
                     <span
-                      className={report.compensationGap >= 0 ? "text-emerald-400" : "text-red-400"}
+                      className={report.compensationGap >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}
                       data-testid="compensation-gap"
                     >
                       {report.compensationGap >= 0 ? "+" : ""}
@@ -371,7 +371,7 @@ export default function PostingDetailPage({ id }: { id: number }) {
               </div>
               <div className="flex flex-wrap gap-2" data-testid="matched-skills">
                 {report.matchedSkills.map((skill) => (
-                  <span key={skill} className="text-xs px-2.5 py-1 rounded-full bg-emerald-950/40 text-emerald-400 border border-emerald-800/30">
+                  <span key={skill} className="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/30">
                     {skill}
                   </span>
                 ))}
@@ -383,12 +383,12 @@ export default function PostingDetailPage({ id }: { id: number }) {
           {report?.missingSkills && report.missingSkills.length > 0 && (
             <div className="bg-card border border-border rounded-xl p-5">
               <div className="flex items-center gap-2 mb-3">
-                <XCircle className="w-4 h-4 text-amber-400" />
+                <XCircle className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 <h2 className="font-semibold text-foreground text-sm">Skills to strengthen</h2>
               </div>
               <div className="flex flex-wrap gap-2" data-testid="missing-skills">
                 {report.missingSkills.map((skill) => (
-                  <span key={skill} className="text-xs px-2.5 py-1 rounded-full bg-amber-950/40 text-amber-300 border border-amber-800/30">
+                  <span key={skill} className="text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/30">
                     {skill}
                   </span>
                 ))}
@@ -422,15 +422,15 @@ export default function PostingDetailPage({ id }: { id: number }) {
             <div className="space-y-4">
               {/* Matched skills — lead with strengths */}
               {report.matchedSkills && report.matchedSkills.length > 0 && (
-                <div className="p-4 bg-emerald-950/20 border border-emerald-800/30 rounded-lg">
+                <div className="p-4 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-800/30 rounded-lg">
                   <div className="flex items-center gap-2 mb-2">
-                    <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
-                    <p className="text-xs font-semibold text-emerald-400 uppercase tracking-wide">Highlight in your application</p>
+                    <CheckCircle className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                    <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-400 uppercase tracking-wide">Highlight in your application</p>
                   </div>
                   <ul className="space-y-1.5">
                     {report.matchedSkills.map((skill) => (
-                      <li key={skill} className="flex items-start gap-2 text-sm text-foreground/80">
-                        <span className="text-emerald-400 mt-0.5 shrink-0">✓</span>
+                      <li key={skill} className="flex items-start gap-2 text-sm text-foreground/85">
+                        <span className="text-emerald-700 dark:text-emerald-400 mt-0.5 shrink-0">✓</span>
                         <span>
                           Emphasize your <strong className="text-foreground">{skill}</strong> experience — it directly matches what they require.
                         </span>
@@ -442,15 +442,15 @@ export default function PostingDetailPage({ id }: { id: number }) {
 
               {/* Missing skills — actionable gaps */}
               {report.missingSkills && report.missingSkills.length > 0 && (
-                <div className="p-4 bg-amber-950/20 border border-amber-800/30 rounded-lg">
+                <div className="p-4 bg-amber-50 border border-amber-200 dark:bg-amber-950/20 dark:border-amber-800/30 rounded-lg">
                   <div className="flex items-center gap-2 mb-2">
-                    <BookOpen className="w-3.5 h-3.5 text-amber-400" />
-                    <p className="text-xs font-semibold text-amber-400 uppercase tracking-wide">Skills to address</p>
+                    <BookOpen className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
+                    <p className="text-xs font-semibold text-amber-900 dark:text-amber-400 uppercase tracking-wide">Skills to address</p>
                   </div>
                   <ul className="space-y-1.5">
                     {report.missingSkills.map((skill) => (
-                      <li key={skill} className="flex items-start gap-2 text-sm text-foreground/80">
-                        <span className="text-amber-400 mt-0.5 shrink-0">→</span>
+                      <li key={skill} className="flex items-start gap-2 text-sm text-foreground/85">
+                        <span className="text-amber-700 dark:text-amber-400 mt-0.5 shrink-0">→</span>
                         <span>
                           <strong className="text-foreground">{skill}</strong> is listed as a requirement. Consider taking a short course or adding a personal project to close this gap.
                         </span>
@@ -461,14 +461,14 @@ export default function PostingDetailPage({ id }: { id: number }) {
               )}
 
               {/* General tips */}
-              <div className="p-4 bg-indigo-950/20 border border-indigo-800/30 rounded-lg">
+              <div className="p-4 bg-indigo-50 border border-indigo-200 dark:bg-indigo-950/20 dark:border-indigo-800/30 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
-                  <Lightbulb className="w-3.5 h-3.5 text-indigo-400" />
-                  <p className="text-xs font-semibold text-indigo-400 uppercase tracking-wide">Application tips</p>
+                  <Lightbulb className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" />
+                  <p className="text-xs font-semibold text-indigo-800 dark:text-indigo-400 uppercase tracking-wide">Application tips</p>
                 </div>
-                <ul className="space-y-1.5 text-sm text-foreground/80">
+                <ul className="space-y-1.5 text-sm text-foreground/85">
                   <li className="flex items-start gap-2">
-                    <span className="text-indigo-400 mt-0.5 shrink-0">•</span>
+                    <span className="text-indigo-700 dark:text-indigo-400 mt-0.5 shrink-0">•</span>
                     Tailor your resume headline to match <strong className="text-foreground">{posting.title}</strong> at {posting.company}.
                   </li>
                   {posting.salaryMin && (

@@ -36,3 +36,22 @@ test("theme module persists selection and exposes accessible toggle labels", () 
   assert.ok(themeSource.includes("Switch to dark mode"));
   assert.ok(themeSource.includes("root.style.colorScheme = theme"));
 });
+
+test("authenticated views do not use unprefixed dark-only pill backgrounds or pale text", () => {
+  const files = [
+    "artifacts/career-scout/src/components/fit-score.tsx",
+    "artifacts/career-scout/src/components/source-health.tsx",
+    "artifacts/career-scout/src/components/posting-decision-controls.tsx",
+    "artifacts/career-scout/src/pages/dashboard.tsx",
+    "artifacts/career-scout/src/pages/filtered.tsx",
+    "artifacts/career-scout/src/pages/posting-detail.tsx",
+    "artifacts/career-scout/src/pages/inbox.tsx",
+    "artifacts/career-scout/src/pages/metrics.tsx",
+  ];
+  const darkOnlyRe = /(?:^|[\s"`])(?:bg-(?:zinc|slate|red|orange|amber|yellow|emerald|sky|blue|indigo|violet|rose)-950\/|text-(?:slate|zinc|red|orange|amber|yellow|emerald|sky|blue|indigo|violet|rose)-(?:200|300)\b)/;
+  for (const rel of files) {
+    const src = fs.readFileSync(path.resolve(rel), "utf8");
+    const match = src.match(darkOnlyRe);
+    assert.equal(match, null, `${rel} contains dark-only class without dark: prefix: ${match?.[0]}`);
+  }
+});

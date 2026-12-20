@@ -303,7 +303,7 @@ export default function InboxPage() {
             <Mail className="w-4 h-4" />
             Google (Gmail)
             {gmailStatus?.connected && (
-              <span className="inline-flex items-center gap-1 text-xs text-emerald-300">
+              <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300">
                 <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-400" />
                 Connected
               </span>
@@ -323,7 +323,7 @@ export default function InboxPage() {
             <Server className="w-4 h-4" />
             IMAP / SMTP
             {imapStatus?.connected && (
-              <span className="inline-flex items-center gap-1 text-xs text-emerald-300">
+              <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300">
                 <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-400" />
                 Connected
               </span>
@@ -783,9 +783,9 @@ function FilterSettingsTab() {
         </div>
         <div className="flex flex-wrap gap-1.5">
           {localSettings.subjectKeywords.map((kw) => (
-            <span key={kw} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-indigo-950/40 text-indigo-300 border border-indigo-800/30">
+            <span key={kw} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/30">
               {kw}
-              <button type="button" aria-label={`Remove subject keyword ${kw}`} onClick={() => removeItem("subjectKeywords", kw)} className="text-indigo-400 hover:text-indigo-200 ml-0.5">
+              <button type="button" aria-label={`Remove subject keyword ${kw}`} onClick={() => removeItem("subjectKeywords", kw)} className="text-indigo-700 hover:text-indigo-950 dark:text-indigo-400 dark:hover:text-indigo-200 ml-0.5">
                 <X className="w-3 h-3" />
               </button>
             </span>
@@ -815,9 +815,9 @@ function FilterSettingsTab() {
         {localSettings.fromAddresses.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {localSettings.fromAddresses.map((addr) => (
-              <span key={addr} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-violet-950/40 text-violet-300 border border-violet-800/30">
+              <span key={addr} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800/30">
                 {addr}
-                <button type="button" aria-label={`Remove sender ${addr}`} onClick={() => removeItem("fromAddresses", addr)} className="text-violet-400 hover:text-violet-200 ml-0.5">
+                <button type="button" aria-label={`Remove sender ${addr}`} onClick={() => removeItem("fromAddresses", addr)} className="text-indigo-700 hover:text-indigo-950 dark:text-violet-400 dark:hover:text-violet-200 ml-0.5">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -851,9 +851,9 @@ function FilterSettingsTab() {
         {localSettings.bodyKeywords.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {localSettings.bodyKeywords.map((kw) => (
-              <span key={kw} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-950/40 text-emerald-300 border border-emerald-800/30">
+              <span key={kw} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/30">
                 {kw}
-                <button type="button" aria-label={`Remove body keyword ${kw}`} onClick={() => removeItem("bodyKeywords", kw)} className="text-emerald-400 hover:text-emerald-200 ml-0.5">
+                <button type="button" aria-label={`Remove body keyword ${kw}`} onClick={() => removeItem("bodyKeywords", kw)} className="text-emerald-700 hover:text-emerald-950 dark:text-emerald-400 dark:hover:text-emerald-200 ml-0.5">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -887,9 +887,9 @@ function FilterSettingsTab() {
         {localSettings.blockedBodyKeywords.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {localSettings.blockedBodyKeywords.map((kw) => (
-              <span key={kw} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-red-950/40 text-red-300 border border-red-800/30">
+              <span key={kw} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-red-50 text-red-800 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/30">
                 {kw}
-                <button type="button" aria-label={`Remove blocked body keyword ${kw}`} onClick={() => removeItem("blockedBodyKeywords", kw)} className="text-red-400 hover:text-red-200 ml-0.5">
+                <button type="button" aria-label={`Remove blocked body keyword ${kw}`} onClick={() => removeItem("blockedBodyKeywords", kw)} className="text-red-700 hover:text-red-950 dark:text-red-400 dark:hover:text-red-200 ml-0.5">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -951,9 +951,9 @@ function FilterSettingsTab() {
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
                   localCompanySettings.mode === mode
                     ? mode === "exclude"
-                      ? "bg-red-950/50 border-red-700 text-red-300"
+                      ? "bg-red-50 border-red-300 text-red-800 dark:bg-red-950/50 dark:border-red-700 dark:text-red-300"
                       : mode === "include"
-                      ? "bg-emerald-950/50 border-emerald-700 text-emerald-300"
+                      ? "bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-700 dark:text-emerald-300"
                       : "bg-muted border-border text-foreground"
                     : "border-border text-muted-foreground hover:text-foreground hover:border-border/80"
                 }`}
@@ -982,8 +982,8 @@ function FilterSettingsTab() {
                     key={company}
                     className={`flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border ${
                       localCompanySettings.mode === "include"
-                        ? "bg-emerald-950/40 text-emerald-300 border-emerald-800/30"
-                        : "bg-red-950/40 text-red-300 border-red-800/30"
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/30"
+                        : "bg-red-50 text-red-800 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/30"
                     }`}
                   >
                     {company}
@@ -991,7 +991,7 @@ function FilterSettingsTab() {
                       type="button"
                       aria-label={`Remove company ${company}`}
                       onClick={() => removeCompany(company)}
-                      className={`ml-0.5 ${localCompanySettings.mode === "include" ? "text-emerald-400 hover:text-emerald-200" : "text-red-400 hover:text-red-200"}`}
+                      className={`ml-0.5 ${localCompanySettings.mode === "include" ? "text-emerald-700 hover:text-emerald-950 dark:text-emerald-400 dark:hover:text-emerald-200" : "text-red-700 hover:text-red-950 dark:text-red-400 dark:hover:text-red-200"}`}
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -1051,13 +1051,13 @@ function FilterSettingsTab() {
               {localTitleExclude.keywords.map((kw) => (
                 <span
                   key={kw}
-                  className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border bg-red-950/40 text-red-300 border-red-800/30"
+                  className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border bg-red-50 text-red-800 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/30"
                 >
                   {kw}
                   <button
                     type="button"
                     onClick={() => removeTitleExcludeKeyword(kw)}
-                    className="ml-0.5 text-red-400 hover:text-red-200"
+                    className="ml-0.5 text-red-700 hover:text-red-950 dark:text-red-400 dark:hover:text-red-200"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1178,7 +1178,7 @@ function ImapForm({
             href="https://support.google.com/accounts/answer/185833"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-indigo-400 hover:underline"
+            className="text-indigo-700 dark:text-indigo-400 hover:underline"
           >
             App Password
           </a>

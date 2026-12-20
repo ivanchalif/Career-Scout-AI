@@ -145,19 +145,19 @@ function ReasonBadge({ reason, keyword }: { reason: FilteredEmailReason; keyword
   const base = "inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full border shrink-0";
   switch (reason) {
     case "blocked_sender":
-      return <span className={`${base} bg-zinc-900/60 text-zinc-400 border-zinc-700/40`}><ShieldX className="w-2.5 h-2.5 shrink-0" />Blocked sender</span>;
+      return <span className={`${base} bg-slate-100 text-slate-700 border-slate-300 dark:bg-zinc-900/60 dark:text-zinc-400 dark:border-zinc-700/40`}><ShieldX className="w-2.5 h-2.5 shrink-0" />Blocked sender</span>;
     case "application_response":
-      return <span className={`${base} bg-blue-950/40 text-blue-400 border-blue-800/30`}><MailX className="w-2.5 h-2.5 shrink-0" />App response</span>;
+      return <span className={`${base} bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800/30`}><MailX className="w-2.5 h-2.5 shrink-0" />App response</span>;
     case "body_keyword":
-      return <span className={`${base} bg-rose-950/40 text-rose-400 border-rose-800/30`}><KeyRound className="w-2.5 h-2.5 shrink-0" />{keyword ? `"${keyword}"` : "Body keyword"}</span>;
+      return <span className={`${base} bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/30`}><KeyRound className="w-2.5 h-2.5 shrink-0" />{keyword ? `"${keyword}"` : "Body keyword"}</span>;
     case "duplicate":
-      return <span className={`${base} bg-amber-950/40 text-amber-400 border-amber-800/30`}><Copy className="w-2.5 h-2.5 shrink-0" />Duplicate</span>;
+      return <span className={`${base} bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/30`}><Copy className="w-2.5 h-2.5 shrink-0" />Duplicate</span>;
     case "duplicate_dismissed":
-      return <span className={`${base} bg-orange-950/40 text-orange-400 border-orange-800/30`}><AlertTriangle className="w-2.5 h-2.5 shrink-0" />Dismissed</span>;
+      return <span className={`${base} bg-amber-50 text-amber-900 border-amber-300 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-800/30`}><AlertTriangle className="w-2.5 h-2.5 shrink-0" />Dismissed</span>;
     case "duplicate_applied":
-      return <span className={`${base} bg-emerald-950/40 text-emerald-400 border-emerald-800/30`}><CheckCheck className="w-2.5 h-2.5 shrink-0" />Applied</span>;
+      return <span className={`${base} bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/30`}><CheckCheck className="w-2.5 h-2.5 shrink-0" />Applied</span>;
     case "learned_preference":
-      return <span title={keyword ?? undefined} className={`${base} bg-violet-950/40 text-violet-300 border-violet-800/40`}>Learned from your choices</span>;
+      return <span title={keyword ?? undefined} className={`${base} bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800/40`}>Learned from your choices</span>;
   }
 }
 
@@ -167,19 +167,19 @@ function OutcomeBadge({ outcome }: { outcome: EmailSyncOutcome }) {
   const base = "inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border shrink-0";
   switch (outcome) {
     case "imported":
-      return <span className={`${base} bg-emerald-950/50 text-emerald-400 border-emerald-800/30`}><CheckCircle2 className="w-2.5 h-2.5" />Imported</span>;
+      return <span className={`${base} bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800/30`}><CheckCircle2 className="w-2.5 h-2.5" />Imported</span>;
     case "partial":
-      return <span className={`${base} bg-amber-950/50 text-amber-400 border-amber-800/30`}><Layers className="w-2.5 h-2.5" />Partial</span>;
+      return <span className={`${base} bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-800/30`}><Layers className="w-2.5 h-2.5" />Partial</span>;
     case "no_listings":
-      return <span className={`${base} bg-zinc-900/60 text-zinc-500 border-zinc-700/30`}><HelpCircle className="w-2.5 h-2.5" />No listings</span>;
+      return <span className={`${base} bg-slate-100 text-slate-700 border-slate-300 dark:bg-zinc-900/60 dark:text-zinc-400 dark:border-zinc-700/30`}><HelpCircle className="w-2.5 h-2.5" />No listings</span>;
     case "all_skipped":
-      return <span className={`${base} bg-rose-950/40 text-rose-400 border-rose-800/30`}><XCircle className="w-2.5 h-2.5" />All skipped</span>;
+      return <span className={`${base} bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/30`}><XCircle className="w-2.5 h-2.5" />All skipped</span>;
     case "skipped_blocked_sender":
-      return <span className={`${base} bg-zinc-900/60 text-zinc-400 border-zinc-700/40`}><ShieldX className="w-2.5 h-2.5" />Blocked sender</span>;
+      return <span className={`${base} bg-slate-100 text-slate-700 border-slate-300 dark:bg-zinc-900/60 dark:text-zinc-400 dark:border-zinc-700/40`}><ShieldX className="w-2.5 h-2.5" />Blocked sender</span>;
     case "skipped_application_response":
-      return <span className={`${base} bg-blue-950/40 text-blue-400 border-blue-800/30`}><MailX className="w-2.5 h-2.5" />App response</span>;
+      return <span className={`${base} bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800/30`}><MailX className="w-2.5 h-2.5" />App response</span>;
     case "empty_body":
-      return <span className={`${base} bg-zinc-900/60 text-zinc-500 border-zinc-700/30`}><XCircle className="w-2.5 h-2.5" />Empty body</span>;
+      return <span className={`${base} bg-slate-100 text-slate-700 border-slate-300 dark:bg-zinc-900/60 dark:text-zinc-400 dark:border-zinc-700/30`}><XCircle className="w-2.5 h-2.5" />Empty body</span>;
   }
 }
 
@@ -390,7 +390,7 @@ export default function FilteredPage() {
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                     {filteredPostings.length} of {postings?.length ?? 0} job{postings?.length === 1 ? "" : "s"}
                   </span>
-                  <Link href="/profile" className="text-xs text-indigo-400 hover:underline">Edit filters →</Link>
+                  <Link href="/profile" className="text-xs text-indigo-700 dark:text-indigo-400 hover:underline">Edit filters →</Link>
                 </div>
                 <ul className="divide-y divide-border">
                   {filteredPostings.map(({ posting, report, filterReason }) => (
@@ -427,7 +427,7 @@ export default function FilteredPage() {
                                 </span>
                                 <button
                                   type="button"
-                                  className="text-indigo-300 underline underline-offset-2 disabled:opacity-50"
+                                  className="text-indigo-700 dark:text-indigo-300 underline underline-offset-2 disabled:opacity-50"
                                   aria-label={`Not a duplicate of ${match.title} at ${match.company}, job record ${match.id}`}
                                   disabled={savingDistinct !== null}
                                   aria-busy={savingDistinct === `${posting.id}:${match.id}`}
@@ -447,7 +447,7 @@ export default function FilteredPage() {
                             )}
                             {filterReason.byCompany && (
                               <span
-                                className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-amber-950/40 text-amber-400 border border-amber-800/30"
+                                className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/30"
                                 title={filterReason.companyReason ?? undefined}
                               >
                                 <Building2 className="w-2.5 h-2.5 shrink-0" />
@@ -458,7 +458,7 @@ export default function FilteredPage() {
                               filterReason.titleReasons.map((kw) => (
                                 <span
                                   key={kw}
-                                  className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-rose-950/40 text-rose-400 border border-rose-800/30"
+                                  className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/30"
                                 >
                                   <Tag className="w-2.5 h-2.5 shrink-0" />"{kw}"
                                 </span>
@@ -531,7 +531,7 @@ export default function FilteredPage() {
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                     {filteredSkipped.length} of {skipped?.length ?? 0} skipped
                   </span>
-                  <Link href="/profile" className="text-xs text-indigo-400 hover:underline">Edit sync filters →</Link>
+                  <Link href="/profile" className="text-xs text-indigo-700 dark:text-indigo-400 hover:underline">Edit sync filters →</Link>
                 </div>
                 <ul className="divide-y divide-border">
                   {filteredSkipped.map((item) => (

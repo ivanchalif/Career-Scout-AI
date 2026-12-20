@@ -5,8 +5,8 @@ export type ScoreStatus = "pending" | "current" | "needs_reanalysis" | "failed";
 
 export function fitTier(score: number) {
   if (score >= 80) return { label: "Strong fit", color: "hsl(var(--success))", cls: "bg-success/12 text-success border-success/30" };
-  if (score >= 60) return { label: "Possible fit", color: "hsl(var(--primary))", cls: "bg-primary/10 text-indigo-200 border-primary/30" };
-  return { label: "Stretch role", color: "hsl(var(--neutral))", cls: "bg-muted/60 text-neutral border-border" };
+  if (score >= 60) return { label: "Possible fit", color: "hsl(var(--primary))", cls: "bg-primary/10 text-indigo-700 dark:text-indigo-200 border-primary/30" };
+  return { label: "Stretch role", color: "hsl(var(--neutral))", cls: "bg-muted/80 dark:bg-muted/60 text-neutral border-border" };
 }
 
 export function resolveStatus(score: number | null, status?: string | null): ScoreStatus {
@@ -56,8 +56,8 @@ export function ScoreStatusPill({ score, status }: { score: number | null; statu
   const cls = s === "failed" ? "text-warning border-warning/30 bg-warning/10" : s === "needs_reanalysis"
     ? "text-warning border-warning/30 bg-warning/10"
     : s === "pending"
-      ? "text-muted-foreground border-border bg-muted/40 animate-pulse"
-      : "text-slate-300 border-border bg-muted/30";
+      ? "text-muted-foreground border-border bg-muted/60 dark:bg-muted/40 animate-pulse"
+      : "text-slate-700 dark:text-slate-300 border-border bg-muted/60 dark:bg-muted/30";
   return (
     <span className={`text-[10px] px-2 py-0.5 rounded-full border ${cls}`} data-testid="score-status">
       {statusText[s]}
