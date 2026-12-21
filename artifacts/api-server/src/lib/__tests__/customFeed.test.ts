@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { parseCustomFeed, validatePublicFeedUrl } from "../sources/customFeed";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fetchCustomFeed, MAX_FEED_BYTES, MAX_HTML_BYTES, parseCustomFeed, validatePublicFeedUrl } from "../sources/customFeed";
 import { isGoogleSearchUrl, parseBraveSearchResults, parseGoogleSearchResults } from "../sources/googleSearch";
 import { isHiringCafeUrl, parseHiringCafePage } from "../sources/hiringCafe";
 
@@ -175,6 +175,94 @@ describe("Custom online job feeds", () => {
       company: "Example Co",
       location: "San Francisco, California, United States",
       remote: false,
+    });
+  });
+
+  it("prioritizes matching roles on large HTML boards past the 120-job cap", () => {
+    const filler = Array.from({ length: 150 }, (_, index) =>
+      `<a class="posting-title" href="https://jobs.lever.co/jobgether/acct-${index}"><h5>Account Executive ${index}</h5><span class="location">Remote</span></a>`
+    ).join("\n");
+    const html = `<!doctype html><html><body>${filler}
+      <a class="posting-title" href="https://jobs.lever.co/jobgether/hop-1"><h5>Head of Product</h5><span class="location">Remote — US</span></a>
+    </body></html>`;
+
+    const jobs = parseCustomFeed(html, "text/html; charset=utf-8", "brave:1", "https://jobs.lever.co/jobgether", {
+      prioritize: (candidate) => (/product/i.test(candidate.title) ? 100 : 0),
+    });
+
+    expect(jobs).toHaveLength(120);
+    expect(jobs[0]).toMatchObject({
+      title: "Head of Product",
+      company: "jobgether",
+      url: "https://jobs.lever.co/jobgether/hop-1",
+    });
+  });
+
+  describe("bounded response limits", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function streamFromText(text: string, chunkSize = 256_000): ReadableStream<Uint8Array> {
+      const encoded = new TextEncoder().encode(text);
+      let offset = 0;
+      return new ReadableStream({
+        pull(controller) {
+          if (offset >= encoded.byteLength) {
+            controller.close();
+            return;
+          }
+          controller.enqueue(encoded.subarray(offset, offset + chunkSize));
+          offset += chunkSize;
+        },
+      });
+    }
+
+    it("accepts large HTML job boards between 2 MB and 5 MB", async () => {
+      const padding = " ".repeat(MAX_FEED_BYTES + 200_000);
+      const html = `<!doctype html><html><body>${padding}<a class="posting-title" href="https://jobs.lever.co/jobgether/role-1"><h5>Head of Product</h5><span class="location">Remote</span></a></body></html>`;
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(streamFromText(html), {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8", "content-length": String(Buffer.byteLength(html)) },
+      }));
+
+      const recovery: string[] = [];
+      const jobs = await fetchCustomFeed("https://93.184.216.34/jobgether", "brave:1", {
+        onRecovery: (msg) => recovery.push(msg),
+      });
+
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0]?.title).toBe("Head of Product");
+      expect(recovery).toEqual([]);
+    });
+
+    it("streams oversized HTML boards up to 5 MB and extracts listings instead of failing", async () => {
+      const posting = `<a class="posting-title" href="https://jobs.lever.co/jobgether/role-9"><h5>VP of Product</h5><span class="location">Remote</span></a>`;
+      const html = `<!doctype html><html><body>${posting}${"<!--x-->".repeat(Math.ceil((MAX_HTML_BYTES + 500_000) / 8))}</body></html>`;
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(streamFromText(html), {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8", "content-length": String(Buffer.byteLength(html)) },
+      }));
+
+      const recovery: string[] = [];
+      const jobs = await fetchCustomFeed("https://93.184.216.34/jobgether", "brave:1", {
+        onRecovery: (msg) => recovery.push(msg),
+      });
+
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0]?.title).toBe("VP of Product");
+      expect(recovery).toEqual(["Source page exceeded 5 MB; extracted jobs from the first 5 MB."]);
+    });
+
+    it("keeps the strict 2 MB limit for JSON feeds", async () => {
+      const hugeJson = JSON.stringify({ jobs: [{ title: "x".repeat(MAX_FEED_BYTES + 10_000) }] });
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(streamFromText(hugeJson), {
+        status: 200,
+        headers: { "content-type": "application/json", "content-length": String(Buffer.byteLength(hugeJson)) },
+      }));
+
+      await expect(fetchCustomFeed("https://93.184.216.34/feed.json", "custom:1"))
+        .rejects.toThrow("Source response exceeded the 2 MB limit.");
     });
   });
 });

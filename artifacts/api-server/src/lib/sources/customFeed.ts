@@ -1,10 +1,12 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { htmlToPlainText, type OnlineJobCandidate } from "./arbeitnow";
-import { parseHtmlListings } from "./htmlListings";
+import { parseHtmlListings, type ParseHtmlListingsOptions } from "./htmlListings";
 import { SourceRequestError } from "./sourceRecovery";
 
 const MAX_DESCRIPTION_CHARS = 12_000;
+export const MAX_FEED_BYTES = 2_000_000;
+export const MAX_HTML_BYTES = 5_000_000;
 
 type GenericJobRecord = Record<string, unknown>;
 
@@ -115,10 +117,16 @@ function parseXmlFeed(raw: string, provider: string): OnlineJobCandidate[] {
   });
 }
 
-export function parseCustomFeed(raw: string, contentType: string, provider: string, baseUrl?: string): OnlineJobCandidate[] {
-  if (contentType.includes("text/html") || /^\s*(?:<!doctype html|<html\b)/i.test(raw)) {
+export function parseCustomFeed(
+  raw: string,
+  contentType: string,
+  provider: string,
+  baseUrl?: string,
+  htmlOptions?: ParseHtmlListingsOptions,
+): OnlineJobCandidate[] {
+  if (contentType.includes("text/html") || contentType.includes("application/xhtml+xml") || /^\s*(?:<!doctype html|<html\b)/i.test(raw)) {
     if (!baseUrl) throw new Error("HTML job sources require their source URL to resolve posting links.");
-    return parseHtmlListings(raw, baseUrl, provider);
+    return parseHtmlListings(raw, baseUrl, provider, htmlOptions);
   }
   if (contentType.includes("json") || raw.trimStart().startsWith("{") || raw.trimStart().startsWith("[")) {
     const payload = JSON.parse(raw) as unknown;
@@ -182,7 +190,28 @@ async function assertPublicResolvedHost(url: URL): Promise<void> {
   }
 }
 
-export async function fetchCustomFeed(url: string, provider: string, onRecovery?: (message: string) => void): Promise<OnlineJobCandidate[]> {
+export type FetchCustomFeedOptions = ParseHtmlListingsOptions & {
+  onRecovery?: (message: string) => void;
+};
+
+function isHtmlContentType(contentType: string): boolean {
+  const lower = contentType.toLowerCase();
+  return lower.includes("text/html") || lower.includes("application/xhtml+xml");
+}
+
+function looksLikeHtml(raw: string): boolean {
+  return /^\s*(?:<!doctype html|<html\b)/i.test(raw);
+}
+
+export async function fetchCustomFeed(
+  url: string,
+  provider: string,
+  onRecoveryOrOptions?: ((message: string) => void) | FetchCustomFeedOptions,
+): Promise<OnlineJobCandidate[]> {
+  const options: FetchCustomFeedOptions = typeof onRecoveryOrOptions === "function"
+    ? { onRecovery: onRecoveryOrOptions }
+    : (onRecoveryOrOptions ?? {});
+  const onRecovery = options.onRecovery;
   let parsedUrl = validatePublicFeedUrl(url);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15_000);
@@ -218,9 +247,13 @@ export async function fetchCustomFeed(url: string, provider: string, onRecovery?
     if (!response) throw new Error("Source followed too many redirects.");
     if (!response.ok) throw new SourceRequestError("Source request failed", response.status, response.headers.get("retry-after"));
     const contentType = response.headers.get("content-type") ?? "";
-    const maxBytes = 2_000_000;
-    if (Number(response.headers.get("content-length")) > maxBytes) throw new Error("Source response exceeded the 2 MB limit.");
+    let htmlResponse = isHtmlContentType(contentType);
+    const contentLength = Number(response.headers.get("content-length"));
+    if (!htmlResponse && contentType && contentLength > MAX_FEED_BYTES) {
+      throw new Error("Source response exceeded the 2 MB limit.");
+    }
     let raw = "";
+    let truncatedHtml = false;
     const reader = response.body?.getReader();
     if (reader) {
       const decoder = new TextDecoder();
@@ -228,20 +261,57 @@ export async function fetchCustomFeed(url: string, provider: string, onRecovery?
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        bytes += value.byteLength;
-        if (bytes > maxBytes) {
+        if (!htmlResponse && raw.length < 256) {
+          const preview = raw + new TextDecoder().decode(value.subarray(0, 256));
+          if (looksLikeHtml(preview)) htmlResponse = true;
+        }
+        const limit = htmlResponse ? MAX_HTML_BYTES : MAX_FEED_BYTES;
+        if (bytes + value.byteLength > limit) {
+          if (htmlResponse) {
+            const remaining = Math.max(0, limit - bytes);
+            if (remaining > 0) raw += decoder.decode(value.subarray(0, remaining), { stream: true });
+            truncatedHtml = true;
+            await reader.cancel();
+            break;
+          }
           await reader.cancel();
           throw new Error("Source response exceeded the 2 MB limit.");
         }
+        bytes += value.byteLength;
         raw += decoder.decode(value, { stream: true });
       }
       raw += decoder.decode();
     } else {
       raw = await response.text();
-      if (Buffer.byteLength(raw) > maxBytes) throw new Error("Source response exceeded the 2 MB limit.");
+      if (!htmlResponse && looksLikeHtml(raw)) htmlResponse = true;
+      const limit = htmlResponse ? MAX_HTML_BYTES : MAX_FEED_BYTES;
+      if (Buffer.byteLength(raw) > limit) {
+        if (htmlResponse) {
+          raw = Buffer.from(raw, "utf8").subarray(0, limit).toString("utf8");
+          truncatedHtml = true;
+        } else {
+          throw new Error("Source response exceeded the 2 MB limit.");
+        }
+      }
     }
-    const candidates = parseCustomFeed(raw, contentType, provider, parsedUrl.href);
+    if (truncatedHtml) {
+      const lastTagEnd = raw.lastIndexOf(">");
+      if (lastTagEnd > 0) raw = raw.slice(0, lastTagEnd + 1);
+    }
+    let candidates: OnlineJobCandidate[];
+    try {
+      candidates = parseCustomFeed(raw, contentType, provider, parsedUrl.href, {
+        maxJobs: options.maxJobs,
+        prioritize: options.prioritize,
+      });
+    } catch (error) {
+      if (truncatedHtml) {
+        throw new Error("Source response exceeded the 5 MB limit and no readable job listings were found in the first 5 MB.");
+      }
+      throw error;
+    }
     if (formatRecovered) onRecovery?.("Automatically recovered the source by requesting its supported HTML format after HTTP 406.");
+    if (truncatedHtml) onRecovery?.("Source page exceeded 5 MB; extracted jobs from the first 5 MB.");
     return candidates;
   } finally {
     clearTimeout(timeout);

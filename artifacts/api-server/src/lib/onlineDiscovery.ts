@@ -202,7 +202,10 @@ export async function fetchConfiguredSource(
     if (recoveryNotes.length < 5 && !recoveryNotes.includes(message)) recoveryNotes.push(message);
   }
   const listing = (url: string, provider: string) =>
-    withSourceRecovery(() => fetchCustomFeed(url, provider, recovered), recovered);
+    withSourceRecovery(() => fetchCustomFeed(url, provider, {
+      onRecovery: recovered,
+      prioritize: (candidate) => rankCandidate(candidate, criteria, {}, true) ?? 0,
+    }), recovered);
   const signature = JSON.stringify([source.url, criteria, freshness]);
   const prior = progress.cursors[String(source.id)];
   const run = prior?.signature === signature ? prior.run : 0;

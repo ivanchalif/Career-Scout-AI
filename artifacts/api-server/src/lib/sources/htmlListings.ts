@@ -29,16 +29,30 @@ function locations(value: unknown): string | null {
   return names.length ? [...new Set(names)].join("; ") : null;
 }
 
+export type ParseHtmlListingsOptions = {
+  maxJobs?: number;
+  prioritize?: (candidate: OnlineJobCandidate) => number;
+};
+
+const MAX_COLLECTED_HTML_CANDIDATES = 5_000;
+
 /** Supports JSON-LD job lists and known job-board links without executing page JS. */
-export function parseHtmlListings(raw: string, baseUrl: string, provider: string): OnlineJobCandidate[] {
+export function parseHtmlListings(
+  raw: string,
+  baseUrl: string,
+  provider: string,
+  options: ParseHtmlListingsOptions = {},
+): OnlineJobCandidate[] {
   if (["warmada.com", "www.warmada.com"].includes(new URL(baseUrl).hostname)) return parseWarmadaPage(raw, provider);
   if (["workatastartup.com", "www.workatastartup.com"].includes(new URL(baseUrl).hostname) && jobLinkKind(baseUrl) === "listing") {
     return parseWorkAtStartupPage(raw, provider);
   }
+  const maxJobs = options.maxJobs ?? 120;
+  const collectLimit = options.prioritize ? Math.max(maxJobs, MAX_COLLECTED_HTML_CANDIDATES) : maxJobs;
   const jobs = new Map<string, OnlineJobCandidate>();
   let recognizedEmptyList = false;
   function add(job: OnlineJobCandidate) {
-    if (jobs.size < 120) jobs.set(job.url, job);
+    if (jobs.size < collectLimit) jobs.set(job.url, job);
   }
   for (const script of [...raw.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].slice(0, 20)) {
     let parsed: unknown;
@@ -96,5 +110,9 @@ export function parseHtmlListings(raw: string, baseUrl: string, provider: string
   if (!jobs.size && !recognizedEmptyList && !/\b(?:no (?:open |available |matching )?(?:jobs|positions|openings)|0 (?:open )?(?:jobs|positions|openings))\b/i.test(htmlToPlainText(raw))) {
     throw new Error("HTML source contains no readable job listings. It may require JavaScript, sign-in, or a supported page format.");
   }
-  return [...jobs.values()];
+  const list = [...jobs.values()];
+  if (!options.prioritize || list.length <= maxJobs) return list.slice(0, maxJobs);
+  const scored = list.map((job, index) => ({ job, index, score: options.prioritize!(job) }));
+  scored.sort((a, b) => b.score - a.score || a.index - b.index);
+  return scored.slice(0, maxJobs).map((entry) => entry.job);
 }
