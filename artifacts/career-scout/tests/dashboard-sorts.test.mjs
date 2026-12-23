@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readDashboardSorts, saveDashboardSort } from "../src/lib/dashboard-sorts.ts";
+import { readDashboardSorts, saveDashboardSort, readMinFitScore, saveMinFitScore } from "../src/lib/dashboard-sorts.ts";
 
 function memoryStorage(initial = []) {
   const data = new Map(initial);
@@ -54,4 +54,14 @@ test("Applied and Deleted default to newest first while Active stays recommended
   ]);
   assert.equal(readDashboardSorts(invalid, "a").applied, "date-desc");
   assert.equal(readDashboardSorts(invalid, "a").deleted, "date-desc");
+});
+
+test("minimum fit score persists per user and can be cleared", () => {
+  const storage = memoryStorage();
+  const data = { ...storage, removeItem: key => storage.setItem(key, "") };
+  saveMinFitScore(data, "a", 70);
+  assert.equal(readMinFitScore(data, "a"), 70);
+  assert.equal(readMinFitScore(data, "b"), undefined);
+  saveMinFitScore(data, "a", undefined);
+  assert.equal(readMinFitScore(data, "a"), undefined);
 });

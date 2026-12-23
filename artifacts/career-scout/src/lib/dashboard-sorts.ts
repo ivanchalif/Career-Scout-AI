@@ -37,3 +37,26 @@ export function saveDashboardSort(
     // Sorting still works in memory when browser storage is unavailable.
   }
 }
+
+export function readMinFitScore(storage: Pick<Storage, "getItem">, userId: string): number | undefined {
+  try {
+    const saved = storage.getItem(`dashboard-min-fit:${userId}`);
+    const value = saved ? Number(saved) : NaN;
+    return value >= 0 && value <= 100 ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveMinFitScore(
+  storage: Pick<Storage, "setItem" | "removeItem">,
+  userId: string,
+  value: number | undefined,
+): void {
+  try {
+    if (value == null) storage.removeItem(`dashboard-min-fit:${userId}`);
+    else storage.setItem(`dashboard-min-fit:${userId}`, String(value));
+  } catch {
+    // Filtering still works in memory when browser storage is unavailable.
+  }
+}

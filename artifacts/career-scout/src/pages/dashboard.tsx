@@ -77,7 +77,7 @@ import { QueryError } from "@/components/query-error";
 import { usePostingDecision, reasonLabel } from "@/hooks/use-posting-decision";
 import { DismissReasonItems } from "@/components/dismiss-reason-items";
 import { AppliedPreferenceDialog } from "@/components/applied-preference-dialog";
-import { readDashboardSorts, saveDashboardSort, type DashboardSorts, type DashboardView } from "@/lib/dashboard-sorts";
+import { readDashboardSorts, saveDashboardSort, type DashboardSorts, type DashboardView, readMinFitScore, saveMinFitScore } from "@/lib/dashboard-sorts";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
   DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent,
@@ -138,7 +138,6 @@ export default function DashboardPage() {
   const qc = useQueryClient();
   const { getToken, userId } = useAuth();
   const [search, setSearch] = useState("");
-  const [minFitScore, setMinFitScore] = useState<number | undefined>(undefined);
   const [showAddModal, setShowAddModal] = useState(false);
   const [cleanupPreview, setCleanupPreview] = useState<{
     ids: number[]; total: number; jobs: Array<{ id: number; title: string; company: string }>;
@@ -148,6 +147,13 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<DashboardView>("active");
   const [page, setPage] = useState(0);
   const sortScope = userId ?? "signed-out";
+  const storedMinFit = useMemo(() => readMinFitScore(localStorage, sortScope), [sortScope]);
+  const [minFitOverrides, setMinFitOverrides] = useState<Record<string, number | undefined>>({});
+  const minFitScore = sortScope in minFitOverrides ? minFitOverrides[sortScope] : storedMinFit;
+  const setMinFitScore = useCallback((value: number | undefined) => {
+    saveMinFitScore(localStorage, sortScope, value);
+    setMinFitOverrides(previous => ({ ...previous, [sortScope]: value }));
+  }, [sortScope]);
   const storedSorts = useMemo(() => readDashboardSorts(localStorage, sortScope), [sortScope]);
   const [sortOverrides, setSortOverrides] = useState<Record<string, DashboardSorts>>({});
   const viewSorts = sortOverrides[sortScope] ?? storedSorts;
