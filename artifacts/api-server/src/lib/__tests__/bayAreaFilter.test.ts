@@ -84,3 +84,18 @@ describe("remote roles outside the Bay Area", () => {
     expect(bayAreaFilterReason({ location: "New York, NY", deletedBy: "location_override" })).toBeNull();
   });
 });
+
+describe("remote evidence in the description", () => {
+  const usHiring = "Hires remotely in Canada - United States Remote Work Policy Remote only Company Location London";
+  it("honors Open to Remote on a hybrid-tagged job", () => {
+    expect(bayAreaFilterReason({ location: "Bozeman, MT", remoteType: "hybrid", fullDescription: "Missoula, Montana; Open to Remote" })).toBeNull();
+    expect(bayAreaFilterReason({ location: "Bozeman, MT", remoteType: "hybrid", fullDescription: "Not open to remote." })).not.toBeNull();
+  });
+  it("prefers listed US remote hiring over a European company address", () => {
+    expect(bayAreaFilterReason({ location: "London, UK", remoteType: "remote", fullDescription: usHiring })).toBeNull();
+  });
+  it("still rejects European titles and preferred Eastern time", () => {
+    expect(bayAreaFilterReason({ location: "München, Germany", title: "Engineer", remoteType: "remote", fullDescription: usHiring + " Vollzeit (all genders)" })).toMatch(/tied to/);
+    expect(bayAreaFilterReason({ location: "Maryland", remoteType: "remote", fullDescription: usHiring + " Preferred Timezones Eastern Time" })).toMatch(/tied to/);
+  });
+});

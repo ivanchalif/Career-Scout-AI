@@ -13,6 +13,14 @@ const FLEXIBLE_ZONE = /\bpacific (?:standard |daylight )?(?:time|hours)|\b(?:PST
 const DESCRIPTION_REMOTE = /\b(?:fully remote|100% remote|remote[- ](?:first|friendly)|this is a (?:fully )?remote (?:position|role|job|opportunity)|(?:open to|will consider|can be) (?:fully )?remote|remote (?:is )?(?:ok|okay|considered|welcome)|work remotely from anywhere)\b/i;
 const ADDITIONAL_BAY_CITIES = /\b(?:stanford|silicon valley|south bay|east bay|colma|clayton|monte sereno|belvedere|ross|fairfield|suisun|san geronimo|point reyes|kensington|el sobrante|discovery bay)\b/i;
 
+const OPEN_TO_REMOTE = /\bopen to remote\b/i;
+// Job boards such as Wellfound show the company's address as the location and
+// list where they actually hire remotely.
+const US_REMOTE_HIRING = /\bhires remotely in\b(?:(?!remote work policy)[\s\S]){0,300}?\bunited states\b/i;
+
+// German-language listing conventions mark a European-market role.
+const GERMAN_MARKET = /\b(?:vollzeit|teilzeit)\b|\((?:m\/w\/d|all genders)\)/i;
+
 export const OUTSIDE_REASON = "Outside SF Bay Area; remote eligibility not confirmed";
 export const TIMEZONE_REASON = "Outside SF Bay Area; remote role tied to European, Eastern or Central time";
 
@@ -43,13 +51,14 @@ export function bayAreaFilterReason(
   // Structured hybrid/on-site metadata is not made fully remote by "2 days
   // remote" elsewhere in the listing. Fully remote evidence always qualifies.
   const requiresOffice = /\bhybrid\b|\bon[- ]?site\b|\bin[- ]?person\b|\b(?:not|no|non[- ]?)\s*remote\b/i.test(workArrangement);
-  const remoteOk = fields.some((value) => /\b(?:fully|100%|100 percent)\s*remote\b|\bremote[- ]only\b/i.test(value))
+  const usRemoteHiring = !requiresOffice && US_REMOTE_HIRING.test(description);
+  const remoteOk = usRemoteHiring || OPEN_TO_REMOTE.test(description) || fields.some((value) => /\b(?:fully|100%|100 percent)\s*remote\b|\bremote[- ]only\b/i.test(value))
     || (!requiresOffice && (fields.some((value) => /\bremote\b|\bwork\s+from\s+home\b|\bwfh\b/i.test(value))
       || DESCRIPTION_REMOTE.test(description)));
   if (!remoteOk) return OUTSIDE_REASON;
   const text = [location, posting.title ?? "", posting.fullDescription ?? ""].join("\n");
   if (FLEXIBLE_ZONE.test(text)) return null;
-  const tied = EUROPE.test(location) || EASTERN_ONLY.test(`${location} ${posting.title ?? ""}`)
+  const tied = EUROPE.test(posting.title ?? "") || (EUROPE.test(location) && (!usRemoteHiring || GERMAN_MARKET.test(description))) || EASTERN_ONLY.test(`${location} ${posting.title ?? ""}`)
     || TIED_ABBREVIATION.test(text) || TIED_PHRASE.test(text);
   return tied ? TIMEZONE_REASON : null;
 }
