@@ -19,6 +19,7 @@ import {
   UndoPostingDismissalResponse,
 } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/requireAuth";
+import { bayAreaFilterReason } from "../lib/bayAreaFilter";
 import { getPostingWithReport } from "./postings";
 import { pendingClarification } from "../lib/dismissalClarification";
 import { roleLearningConfig } from "../lib/roleLearningService";
@@ -248,7 +249,7 @@ router.post("/postings/:id/undo-dismissal", requireAuth, async (req, res): Promi
       .update(jobPostingsTable)
       .set({
         deletedAt: null,
-        deletedBy: null,
+        deletedBy: bayAreaFilterReason(posting) ? "location_override" : null,
         dismissalUndoToken: null,
         dismissalPreviousFeedback: null,
       })

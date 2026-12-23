@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { startLocationRejectionScheduler } from "./lib/locationRejection";
 import { startGmailScheduler } from "./lib/gmailScheduler";
 import { startOnlineDiscoveryScheduler } from "./lib/onlineDiscovery";
 import { startScoringWorker } from "./lib/scoringQueue";
@@ -31,6 +32,7 @@ app.listen(port, (err) => {
 
   startGmailScheduler();
   startScoringWorker();
+  startLocationRejectionScheduler();
   startRoleLearningScheduler();
   startLlmModelReviewScheduler();
   void protectLegacyMailboxCredentials().catch((err) => logger.error({ err }, "Could not protect legacy mailbox credentials"));

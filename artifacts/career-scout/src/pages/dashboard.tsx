@@ -1667,8 +1667,7 @@ export default function DashboardPage() {
           <div className="mt-2 max-w-3xl space-y-2 border-l border-border/70 pl-3 leading-relaxed">
             {companyFilterQ.data?.bayAreaNonRemoteOnly !== false && !companyFilterQ.isLoading && !companyFilterQ.isError && (
               <p data-testid="bay-area-filter-notice">
-                Allowing all SF Bay Area roles, explicitly remote jobs anywhere, and unknown locations. Non-local jobs without confirmed remote eligibility stay in{" "}
-                <Link href="/filtered" className="underline underline-offset-2">Filtered</Link>.
+                Keeping SF Bay Area roles, unknown locations, and remote roles not tied to European, Eastern or Central time. Other locations are rejected into Deleted with reason Location.
               </p>
             )}
             {companyFilterQ.data?.excludeWorkday !== false && !companyFilterQ.isLoading && !companyFilterQ.isError && (
@@ -1794,7 +1793,7 @@ export default function DashboardPage() {
                             qc.setQueryData(getGetCompanyFilterSettingsQueryKey(), saved);
                             qc.invalidateQueries({ queryKey: getListPostingsQueryKey() });
                             qc.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
-                            toast({ title: bayAreaNonRemoteOnly ? "Bay Area or remote filter enabled" : "Location filter disabled", description: "No job postings were deleted." });
+                            toast({ title: bayAreaNonRemoteOnly ? "Bay Area or remote filter enabled" : "Location filter disabled", description: bayAreaNonRemoteOnly ? "Out-of-area jobs will move to Deleted shortly. You can restore them." : "Jobs already rejected stay in Deleted." });
                           },
                           onError: () => toast({ title: "Filter not saved", description: "Please try again.", variant: "destructive" }),
                         });
@@ -1803,8 +1802,7 @@ export default function DashboardPage() {
                     SF Bay Area or fully remote
                   </label>
                   <p className="text-xs text-muted-foreground">
-                    Allow any SF Bay Area role, fully remote roles anywhere, and unknown locations. Known non-local jobs need explicit remote eligibility; a blank work arrangement does not qualify.
-                    {" "}<Link href="/filtered" className="underline underline-offset-2">Review hidden jobs in Filtered</Link>; turn this off to include them again.
+                    Automatically reject jobs located outside the SF Bay Area unless remote is OK and not tied to European, Eastern or Central time. Restore any of them from Deleted.
                   </p>
                 </div>
                 <div className="basis-full space-y-1 border-b border-border pb-3">

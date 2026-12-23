@@ -10,7 +10,10 @@ describe("recoverable Bay Area or remote filter", () => {
   it.each(["New York, NY", "Austin, TX", "Richmond, VA", "Richmond, Virginia", "Newark, NJ", "Dublin, OH", "Dublin, Ireland", "Los Angeles, CA", "Seattle", "Boston"])("requires explicit remote eligibility for known outside locations: %s", (location) => {
     expect(bayAreaFilterReason({ location, remoteType: "onsite" })).not.toBeNull();
     expect(bayAreaFilterReason({ location, remoteType: "hybrid" })).not.toBeNull();
-    expect(bayAreaFilterReason({ location, remoteType: "remote" })).toBeNull();
+    const remoteReason = bayAreaFilterReason({ location, remoteType: "remote" });
+    // Remote in Europe still means European working hours.
+    if (location === "Dublin, Ireland") expect(remoteReason).toMatch(/tied to/);
+    else expect(remoteReason).toBeNull();
     expect(bayAreaFilterReason({ location })).not.toBeNull();
     expect(bayAreaFilterReason({ location, remoteType: "unknown" })).not.toBeNull();
   });
@@ -37,9 +40,12 @@ describe("recoverable Bay Area or remote filter", () => {
   ])("allows remote regardless of location: %j", (posting) => {
     expect(bayAreaFilterReason(posting)).toBeNull();
   });
-  it.each(["California", "United States", "Unknown", "Not specified", "Various offices", "Unrecognized town", "", null])("allows uncertain locations, even for office work: %s", (location) => {
+  it.each(["California", "United States", "Unknown", "Not specified", "Various offices", "Remote - US", "", null])("allows uncertain locations, even for office work: %s", (location) => {
     expect(bayAreaFilterReason({ location, remoteType: "onsite" })).toBeNull();
     expect(bayAreaFilterReason({ location, remoteType: null })).toBeNull();
+  });
+  it.each(["Bethesda", "Scottsdale", "Vaud", "Montreal", "Unrecognized town"])("rejects any other specific place without remote: %s", (location) => {
+    expect(bayAreaFilterReason({ location, remoteType: "onsite" })).not.toBeNull();
   });
   it("does not mistake partial remote days for a fully remote role", () => {
     expect(bayAreaFilterReason({ location: "New York, NY (2 remote days)", remoteType: "hybrid" })).not.toBeNull();
@@ -55,5 +61,26 @@ describe("recoverable Bay Area or remote filter", () => {
     const before = { ...posting };
     expect(bayAreaFilterReason(posting, { bayAreaNonRemoteOnly: false })).toBeNull();
     expect(posting).toEqual(before);
+  });
+});
+
+describe("remote roles outside the Bay Area", () => {
+  const remote = { location: "Austin, TX", remoteType: "remote" };
+  it.each(["Must work Eastern Time hours.", "Overlap 9-5 EST is required.", "Work 9am to 5pm CT.", "Core hours follow Central Time.", "We work European business hours.", "Candidates on the East Coast hours only."])("rejects a tied time zone: %s", (fullDescription) => {
+    expect(bayAreaFilterReason({ ...remote, fullDescription })).toMatch(/tied to/);
+  });
+  it.each(["London, UK", "Berlin, Germany", "Europe"])("rejects remote roles based in Europe: %s", (location) => {
+    expect(bayAreaFilterReason({ location, remoteType: "remote" })).toMatch(/tied to/);
+  });
+  it.each(["Work from any time zone.", "Eastern or Pacific Time hours are fine.", "Our headquarters are in Texas.", "We value a central, collaborative team."])("keeps flexible or untied roles: %s", (fullDescription) => {
+    expect(bayAreaFilterReason({ ...remote, fullDescription })).toBeNull();
+  });
+  it("accepts remote permission stated only in the description", () => {
+    expect(bayAreaFilterReason({ location: "Austin, TX", fullDescription: "This is a fully remote position." })).toBeNull();
+    expect(bayAreaFilterReason({ location: "Austin, TX", fullDescription: "This role is not open to remote." })).not.toBeNull();
+  });
+  it("never applies time zones to Bay Area roles and respects a restore", () => {
+    expect(bayAreaFilterReason({ location: "San Jose, CA", remoteType: "remote", fullDescription: "Eastern Time hours" })).toBeNull();
+    expect(bayAreaFilterReason({ location: "New York, NY", deletedBy: "location_override" })).toBeNull();
   });
 });

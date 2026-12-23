@@ -92,6 +92,11 @@ const dbSelect = db.select as ReturnType<typeof vi.fn>;
 const dbTransaction = db.transaction as ReturnType<typeof vi.fn>;
 const mockScorePosting = scorePosting as ReturnType<typeof vi.fn>;
 
+function mockRestoreTransaction(update: unknown) {
+  const before = { from: vi.fn().mockReturnThis(), where: vi.fn().mockReturnThis(), for: vi.fn().mockResolvedValue([{ id: 42, deletedBy: "user" }]) };
+  dbTransaction.mockImplementation(async (run: (tx: unknown) => unknown) => run({ select: () => before, update: () => update }));
+}
+
 const FAKE_POSTING = {
   id: 42,
   userId: "test-user-id",
@@ -322,13 +327,13 @@ describe("standalone posting feedback while dismissals are active", () => {
       where: vi.fn().mockReturnThis(),
       returning: vi.fn().mockResolvedValue([{ id: 42 }]),
     };
-    (db.update as ReturnType<typeof vi.fn>).mockReturnValue(update);
+    mockRestoreTransaction(update);
     const app = await makeFeedbackApp();
 
     const response = await request(app).patch("/postings/42/restore");
 
     expect(response.status).toBe(200);
-    expect(update.set).toHaveBeenCalledWith({ deletedAt: null });
+    expect(update.set).toHaveBeenCalledWith({ deletedAt: null, deletedBy: "location_override" });
     expect(updateHasNullGuard(update, "posting.dismissalUndoToken")).toBe(true);
   });
 
@@ -338,7 +343,7 @@ describe("standalone posting feedback while dismissals are active", () => {
       where: vi.fn().mockReturnThis(),
       returning: vi.fn().mockResolvedValue([]),
     };
-    (db.update as ReturnType<typeof vi.fn>).mockReturnValue(update);
+    mockRestoreTransaction(update);
     const snapshot = { kind: "more_like_this", createdAt: "2024-11-10T11:12:13.000Z" };
     dbSelect.mockReturnValue(makeSelectChain([{
       id: 42,
@@ -351,7 +356,7 @@ describe("standalone posting feedback while dismissals are active", () => {
     const response = await request(app).patch("/postings/42/restore");
 
     expect(response.status).toBe(409);
-    expect(update.set).toHaveBeenCalledWith({ deletedAt: null });
+    expect(update.set).toHaveBeenCalledWith({ deletedAt: null, deletedBy: "location_override" });
     expect(updateHasNullGuard(update, "posting.dismissalUndoToken")).toBe(true);
   });
 

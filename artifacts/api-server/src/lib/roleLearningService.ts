@@ -136,7 +136,7 @@ export async function refreshRoleLearning(userId: string): Promise<void> {
       at: sql`greatest(${p.appliedAt}, ${f.createdAt}, (${f.clarification}->>'answeredAt')::timestamptz, ${p.deletedAt})` })
       .from(p).leftJoin(f, and(eq(f.userId, userId), eq(f.jobPostingId, p.id)))
       .where(and(eq(p.userId, userId), isNull(p.closedAt),
-        sql`coalesce(${p.deletedBy}, '') not in ('duplicate', 'sweep')`,
+        sql`coalesce(${p.deletedBy}, '') not in ('duplicate', 'sweep', 'location_rule')`,
         or(isNotNull(p.appliedAt), sql`${f.kind} in ('too_junior', 'wrong_domain', 'more_like_this')`,
           sql`${f.kind} = 'not_my_role' and ${f.clarification}->>'status' = 'answered'`)))
       .orderBy(desc(sql`greatest(${p.appliedAt}, ${f.createdAt}, (${f.clarification}->>'answeredAt')::timestamptz, ${p.deletedAt})`)).limit(limits.history);

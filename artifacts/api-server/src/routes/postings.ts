@@ -385,16 +385,27 @@ router.patch("/postings/:id/restore", requireAuth, async (req, res): Promise<voi
     return;
   }
 
-  const [posting] = await db
-    .update(jobPostingsTable)
-    .set({ deletedAt: null })
-    .where(and(
-      eq(jobPostingsTable.id, params.data.id),
-      eq(jobPostingsTable.userId, userId),
-      isNotNull(jobPostingsTable.deletedAt),
-      isNull(jobPostingsTable.dismissalUndoToken),
-    ))
-    .returning();
+  const posting = await db.transaction(async (tx) => {
+    const owned = and(eq(jobPostingsTable.id, params.data.id), eq(jobPostingsTable.userId, userId));
+    const [before] = await tx.select().from(jobPostingsTable).where(owned).for("update");
+    const [restored] = await tx
+      .update(jobPostingsTable)
+      .set({ deletedAt: null, deletedBy: "location_override" })
+      .where(and(owned, isNotNull(jobPostingsTable.deletedAt), isNull(jobPostingsTable.dismissalUndoToken)))
+      .returning();
+    if (restored && before?.deletedBy === "location_rule") {
+      const feedback = and(eq(jobPostingFeedbackTable.userId, userId), eq(jobPostingFeedbackTable.jobPostingId, restored.id));
+      const previous = before.dismissalPreviousFeedback;
+      if (previous) {
+        await tx.update(jobPostingFeedbackTable)
+          .set({ kind: previous.kind, createdAt: new Date(previous.createdAt), clarification: previous.clarification ?? null })
+          .where(feedback);
+      } else {
+        await tx.delete(jobPostingFeedbackTable).where(feedback);
+      }
+    }
+    return restored;
+  });
 
   if (!posting) {
     const [current] = await db

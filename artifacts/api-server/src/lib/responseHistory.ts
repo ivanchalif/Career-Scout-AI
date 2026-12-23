@@ -33,7 +33,7 @@ export async function loadResponseHistory(userId: string): Promise<ResponseExamp
   )).orderBy(desc(actionAt)).limit(500);
 
   return rows.flatMap((row): ResponseExample[] => {
-    if (row.deletedAt && row.deletedBy === "sweep") return [];
+    if (row.deletedAt && (row.deletedBy === "sweep" || row.deletedBy === "location_rule")) return [];
     const useFeedback = Boolean(row.feedbackKind && (!row.appliedAt
       || (row.feedbackAt && new Date(row.feedbackAt).getTime() >= new Date(row.appliedAt).getTime())));
     const kind = row.deletedAt && row.deletedBy === "duplicate" ? "duplicate"

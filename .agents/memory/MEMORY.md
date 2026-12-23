@@ -19,3 +19,4 @@
 - [Login destination](login-destination.md) — default to the dashboard after login, including accounts with an incomplete profile.
 - [Concurrent Vite servers](vite-cache-isolation.md) — preview and fixture servers must not share dependency caches; collisions can cause invalid React hook calls.
 - [Dismissal company blocking](fake-job-company-blocking.md) — Fake Job and Workday dismissals block that company reversibly without changing manual company filters.
+- [Location auto-rejection](location-auto-reject.md) — out-of-area jobs are dismissed, restorable; time-zone-tied remote does not qualify.

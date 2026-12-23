@@ -47,7 +47,7 @@ export async function getPostingPage(userId: string, options: PostingListOptions
   }[options.sort ?? "score-desc"] ?? desc(score);
   const candidates = await db.select({
     id: p.id, title: p.title, company: p.company, location: p.location, link: p.link, remoteType: p.remoteType,
-    jobIdentity: p.jobIdentity,
+    jobIdentity: p.jobIdentity, fullDescription: p.fullDescription, deletedBy: p.deletedBy,
     availabilityCheckedAt: p.availabilityCheckedAt,
     availabilityStatus: p.availabilityStatus, availabilityReason: p.availabilityReason, availabilityConfidence: p.availabilityConfidence,
   }).from(p).leftJoin(r, and(eq(r.jobPostingId, p.id), eq(r.userId, userId)))
