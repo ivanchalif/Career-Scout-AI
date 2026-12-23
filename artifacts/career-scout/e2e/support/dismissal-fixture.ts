@@ -127,9 +127,11 @@ class DismissalFixture {
         case "/api/role-learning": return json(this.roleLearning);
         case `/api/postings/${this.id}/dismissal-clarification`: return json(this.clarification);
         case "/api/postings/page": {
-          const items = searchParams?.get("archived") === "true"
+          const minFit = Number(searchParams?.get("minFitScore") ?? 0);
+          const items = (searchParams?.get("archived") === "true"
             ? (this.item.posting.deletedAt ? [this.item] : [])
-            : (this.item.posting.deletedAt ? [] : [this.item]);
+            : (this.item.posting.deletedAt ? [] : [this.item]))
+            .filter(item => (item.report?.fitScore ?? 0) >= minFit);
           return json({ items, total: items.length });
         }
         case "/api/postings": return json(searchParams?.get("archived") === "true"

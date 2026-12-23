@@ -247,3 +247,21 @@ for (const width of [1280, 390]) {
     await expect(page.getByTestId("dedup-sweep-button")).toBeVisible();
   });
 }
+
+test("Active counts leave out jobs hidden by the minimum fit score", async ({ page, dismissal }) => {
+  await page.goto("/dashboard");
+  const badge = page.getByTestId("active-tab-count");
+  await expect(badge).toHaveText("1");
+  await page.getByRole("button", { name: "Show filters" }).click();
+  await page.getByTestId("min-score-input").fill("90");
+  await expect(badge).toHaveText("0");
+  await expect(page.getByTestId(`posting-card-${dismissal.id}`)).toHaveCount(0);
+  // The Active badge stays filtered while another tab is open, including after a reload.
+  await page.reload();
+  await page.getByTestId("tab-applied").click();
+  await expect(badge).toHaveText("0");
+  await page.getByTestId("tab-active").click();
+  await page.getByRole("button", { name: "Show filters" }).click();
+  await page.getByTestId("min-score-input").fill("");
+  await expect(badge).toHaveText("1");
+});

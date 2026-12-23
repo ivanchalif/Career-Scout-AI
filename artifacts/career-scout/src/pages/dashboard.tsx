@@ -372,6 +372,21 @@ export default function DashboardPage() {
     if (pageQuery.data) setPage((current) => Math.min(current, Math.max(0, totalPages - 1)));
   }, [pageQuery.data, totalPages]);
   const deletedQ = postingsQ;
+  // The Active count must match what passes every filter, including search and min fit score.
+  const hasListFilters = !!search || minFitScore != null;
+  const filteredActiveQ = useGetPostingPage(
+    { search: search || undefined, minFitScore, applied: false, limit: 1, compact: true },
+    {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      query: {
+        queryKey: [...getListPostingsQueryKey(), "active-count", { search, minFitScore }],
+        enabled: hasListFilters && activeTab !== "active",
+        refetchInterval: 30_000,
+      } as any,
+    },
+  );
+  const activeCount = !hasListFilters ? dashboardQ.data?.totalPostings
+    : activeTab === "active" ? pageQuery.data?.total : filteredActiveQ.data?.total;
   const gmailStatusQ = useGetGmailStatus({
     query: {
       queryKey: getGetGmailStatusQueryKey(),
@@ -599,7 +614,7 @@ export default function DashboardPage() {
   const tabStats = useMemo(() => {
     const items: Array<{ report?: { fitScore?: number | null } | null }> =
       postingsQ.data ?? [];
-    const total = activeTab === "active" ? summary?.totalPostings ?? items.length
+    const total = activeTab === "active" ? activeCount ?? (hasListFilters ? "—" : items.length)
       : activeTab === "applied" ? summary?.appliedPostings ?? items.length
       : summary?.archivedPostings ?? items.length;
     const scored = items.filter((item) => item.report?.fitScore != null);
@@ -609,7 +624,7 @@ export default function DashboardPage() {
         : null;
     const strong = scored.filter((item) => (item.report?.fitScore ?? 0) >= 85).length;
     return { total, avgFit, strong };
-  }, [activeTab, postingsQ.data, summary]);
+  }, [activeTab, postingsQ.data, summary, activeCount, hasListFilters]);
 
   const allPostingsById = useMemo(() => {
     const map = new Map<number, { posting: { id: number; title: string; company: string }; report: { fitScore?: number | null } | null }>();
@@ -1727,11 +1742,11 @@ export default function DashboardPage() {
             }`}
           >
             Active
-            {summary != null && (
-              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+            {activeCount != null && (
+              <span data-testid="active-tab-count" className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
                 activeTab === "active" ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300" : "bg-muted text-muted-foreground"
               }`}>
-                {summary.totalPostings}
+                {activeCount}
               </span>
             )}
           </button>
