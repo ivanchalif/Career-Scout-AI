@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { findListingUrl } from "../lib/emailLinks";
 import { retryRoleEvidence } from "../lib/roleLearningService";
 import { sql, eq, and, ilike, or, gte, isNotNull, isNull, inArray } from "drizzle-orm";
 import {
@@ -781,13 +782,11 @@ router.post("/postings/backfill-links", requireAuth, async (req, res): Promise<v
         const { listings } = await extractJobListings(email.body, email.subject, email.sender);
 
         for (const posting of group) {
-          const idx = Number(posting.gmailMessageId!.split(":")[1] ?? "0");
-          const listing = listings[idx];
-          const jobUrl = listing?.url;
+          const jobUrl = findListingUrl(listings, posting);
 
           if (!jobUrl) {
             skipped++;
-            logger.debug({ postingId: posting.id, idx }, "backfill-links: no URL found for listing");
+            logger.debug({ postingId: posting.id }, "backfill-links: no URL found for listing");
             continue;
           }
 
@@ -894,9 +893,7 @@ router.post("/postings/:id/retry-link", requireAuth, async (req, res): Promise<v
     }
 
     const { listings } = await extractJobListings(email.body, email.subject, email.sender);
-    const idx = Number(posting.gmailMessageId.split(":")[1] ?? "0");
-    const listing = listings[idx];
-    const jobUrl = listing?.url;
+    const jobUrl = findListingUrl(listings, posting);
 
     if (!jobUrl) {
       res.status(422).json({ error: "No URL found in email" });

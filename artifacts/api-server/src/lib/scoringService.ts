@@ -1,4 +1,5 @@
 import { eq, and, isNotNull, isNull } from "drizzle-orm";
+import { shortenEmailLinks } from "./emailLinks";
 import {
   db,
   jobPostingsTable,
@@ -56,6 +57,7 @@ export async function extractJobListings(
   subject: string,
   sender: string,
 ): Promise<{ listings: ExtractedJobListing[]; hadError: boolean }> {
+  const links = shortenEmailLinks(emailBody);
   const prompt = `You are an email parser that extracts individual job listings from emails.
 
 An email may contain:
@@ -74,7 +76,7 @@ Email Subject: ${subject}
 Email Sender: ${sender}
 Email Body (links appear as "link text [URL]"):
 ---
-${emailBody.slice(0, 6000)}
+${links.text.slice(0, 16000)}
 ---
 
 Return a JSON array of job listings (max 10). Each entry must have:
@@ -82,7 +84,7 @@ Return a JSON array of job listings (max 10). Each entry must have:
   "title": "job title (infer from context if not explicit)",
   "company": "company name",
   "description": "ONLY the text from the email that describes THIS specific job — role, requirements, and details for this role only (50-300 chars max). For sparse digest entries, include title, company, location, and any snippet.",
-  "url": "the direct URL to THIS specific job posting (from the [URL] markers in the email body) — omit if not found"
+  "url": "the link marker (such as LINK_3) for THIS specific job posting, from the [LINK_n] markers in the email body — omit if not found"
 }
 
 Rules:
@@ -132,7 +134,8 @@ Rules:
     const result = extractedJobsSchema.safeParse(parsed);
 
     if (result.success) {
-      const listings = result.data.filter((j) => j.description.trim().length > 0).slice(0, 10);
+      const listings = result.data.filter((j) => j.description.trim().length > 0).slice(0, 10)
+        .map((j) => ({ ...j, url: links.restore(j.url) }));
       return { listings, hadError: false };
     } else {
       logger.warn({ issues: result.error.issues }, "scoringService: extractJobListings schema validation failed");
