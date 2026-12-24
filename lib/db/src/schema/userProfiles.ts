@@ -18,6 +18,7 @@ export const userProfilesTable = pgTable("user_profiles", {
   onlineDiscoveryScheduleHours: real("online_discovery_schedule_hours"),
   onlineDiscoveryMinMatchScore: integer("online_discovery_min_match_score").notNull().default(12),
   onlineDiscoveryFreshnessWindow: text("online_discovery_freshness_window").notNull().default("any_time"),
+  onlineDiscoverySearchProvider: text("online_discovery_search_provider").notNull().default("auto"),
   onlineDiscoverySourcesInitialized: boolean("online_discovery_sources_initialized").notNull().default(false),
   lastOnlineDiscoveryAt: timestamp("last_online_discovery_at", { withTimezone: true }),
   lastOnlineDiscoveryFound: integer("last_online_discovery_found").notNull().default(0),

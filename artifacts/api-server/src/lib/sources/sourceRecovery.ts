@@ -52,7 +52,7 @@ type HttpResult = {
 
 /** The installed search connection is shared by sources and users in this process. */
 export function createSearchRequestQueue(options: Partial<Clock> & {
-  intervalMs?: number; maxPending?: number; maxQueueWaitMs?: number;
+  intervalMs?: number; maxPending?: number; maxQueueWaitMs?: number; label?: string;
 } = {}) {
   const timer = { ...clock, ...options };
   const interval = options.intervalMs ?? 1_100;
@@ -79,7 +79,7 @@ export function createSearchRequestQueue(options: Partial<Clock> & {
         try {
           const response = await operation();
           if (!response.ok) {
-            const error = new SourceRequestError("Web search request failed", response.status, response.headers?.get("retry-after") ?? null, timer.now());
+            const error = new SourceRequestError(options.label ?? "Web search request failed", response.status, response.headers?.get("retry-after") ?? null, timer.now());
             await response.body?.cancel().catch(() => {});
             throw error;
           }

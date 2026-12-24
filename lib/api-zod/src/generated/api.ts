@@ -1444,6 +1444,7 @@ export const GetOnlineDiscoveryStatusResponse = zod.object({
   scheduleHours: zod.number().nullish(),
   minimumMatchScore: zod.number(),
   freshnessWindow: zod.enum(["past_week", "past_month", "any_time"]),
+  searchProvider: zod.enum(["auto", "brave", "tavily"]).optional(),
   lastRunAt: zod.coerce.date().nullish(),
   nextRunAt: zod.coerce.date().nullish(),
   lastFound: zod.number(),
@@ -1482,6 +1483,7 @@ export const RunOnlineDiscoveryResponse = zod
     scheduleHours: zod.number().nullish(),
     minimumMatchScore: zod.number(),
     freshnessWindow: zod.enum(["past_week", "past_month", "any_time"]),
+    searchProvider: zod.enum(["auto", "brave", "tavily"]).optional(),
     lastRunAt: zod.coerce.date().nullish(),
     nextRunAt: zod.coerce.date().nullish(),
     lastFound: zod.number(),
@@ -1563,6 +1565,7 @@ export const UpdateOnlineDiscoverySettingsBody = zod.object({
     .min(1)
     .max(updateOnlineDiscoverySettingsBodyMinimumMatchScoreMax),
   freshnessWindow: zod.enum(["past_week", "past_month", "any_time"]),
+  searchProvider: zod.enum(["auto", "brave", "tavily"]).optional(),
 });
 
 export const UpdateOnlineDiscoverySettingsResponse = zod.object({
@@ -1570,6 +1573,7 @@ export const UpdateOnlineDiscoverySettingsResponse = zod.object({
   scheduleHours: zod.number().nullish(),
   minimumMatchScore: zod.number(),
   freshnessWindow: zod.enum(["past_week", "past_month", "any_time"]),
+  searchProvider: zod.enum(["auto", "brave", "tavily"]).optional(),
   lastRunAt: zod.coerce.date().nullish(),
   nextRunAt: zod.coerce.date().nullish(),
   lastFound: zod.number(),

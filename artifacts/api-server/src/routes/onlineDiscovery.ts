@@ -45,12 +45,15 @@ router.put("/online-discovery/settings", requireAuth, async (req, res): Promise<
     onlineDiscoveryScheduleHours: parsed.data.scheduleHours,
     onlineDiscoveryMinMatchScore: parsed.data.minimumMatchScore,
     onlineDiscoveryFreshnessWindow: parsed.data.freshnessWindow,
+    onlineDiscoverySearchProvider: parsed.data.searchProvider,
   }).onConflictDoUpdate({
     target: userProfilesTable.userId,
     set: {
       onlineDiscoveryScheduleHours: parsed.data.scheduleHours,
       onlineDiscoveryMinMatchScore: parsed.data.minimumMatchScore,
       onlineDiscoveryFreshnessWindow: parsed.data.freshnessWindow,
+      // Omitted by older clients: leave the saved choice unchanged.
+      onlineDiscoverySearchProvider: parsed.data.searchProvider,
       updatedAt: new Date(),
     },
   }).returning();

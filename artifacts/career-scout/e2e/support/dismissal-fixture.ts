@@ -73,7 +73,7 @@ class DismissalFixture {
   readonly discoverySaves: Record<string, unknown>[] = [];
   discovery: OnlineDiscoveryStatus = {
     source: "test-only", scheduleHours: null as number | null, minimumMatchScore: 60,
-    freshnessWindow: "past_week", lastFound: 0, lastImported: 0, lastDuplicates: 0,
+    freshnessWindow: "past_week", searchProvider: "auto", lastFound: 0, lastImported: 0, lastDuplicates: 0,
     criteria: { roleTitles: [], skills: [], locations: [], remotePreferences: [] },
   };
   duplicatePair: Record<string, unknown> | null = null;

@@ -584,6 +584,15 @@ export const OnlineDiscoverySettingsFreshnessWindow = {
   any_time: "any_time",
 } as const;
 
+export type OnlineDiscoverySettingsSearchProvider =
+  (typeof OnlineDiscoverySettingsSearchProvider)[keyof typeof OnlineDiscoverySettingsSearchProvider];
+
+export const OnlineDiscoverySettingsSearchProvider = {
+  auto: "auto",
+  brave: "brave",
+  tavily: "tavily",
+} as const;
+
 export interface OnlineDiscoverySettings {
   /** @nullable */
   scheduleHours: number | null;
@@ -593,6 +602,7 @@ export interface OnlineDiscoverySettings {
    */
   minimumMatchScore: number;
   freshnessWindow: OnlineDiscoverySettingsFreshnessWindow;
+  searchProvider?: OnlineDiscoverySettingsSearchProvider;
 }
 
 export interface SourceDismissalCount {
@@ -759,12 +769,22 @@ export const OnlineDiscoveryStatusFreshnessWindow = {
   any_time: "any_time",
 } as const;
 
+export type OnlineDiscoveryStatusSearchProvider =
+  (typeof OnlineDiscoveryStatusSearchProvider)[keyof typeof OnlineDiscoveryStatusSearchProvider];
+
+export const OnlineDiscoveryStatusSearchProvider = {
+  auto: "auto",
+  brave: "brave",
+  tavily: "tavily",
+} as const;
+
 export interface OnlineDiscoveryStatus {
   source: string;
   /** @nullable */
   scheduleHours?: number | null;
   minimumMatchScore: number;
   freshnessWindow: OnlineDiscoveryStatusFreshnessWindow;
+  searchProvider?: OnlineDiscoveryStatusSearchProvider;
   /** @nullable */
   lastRunAt?: string | null;
   /** @nullable */

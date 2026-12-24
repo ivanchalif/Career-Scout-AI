@@ -281,3 +281,12 @@ test("a failed search message can be dismissed and returns for a new failure", a
   await page.reload();
   await expect(error).toContainText("Some sources failed");
 });
+
+test("the search service can be chosen from the discovery settings", async ({ page, dismissal }) => {
+  await page.goto("/dashboard");
+  await page.getByTestId("toggle-online-discovery-panel").click();
+  const select = page.getByTestId("discovery-provider-select");
+  await expect(select).toHaveValue("auto");
+  await select.selectOption("tavily");
+  await expect.poll(() => dismissal.discoverySaves.at(-1)?.searchProvider).toBe("tavily");
+});

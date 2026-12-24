@@ -2,6 +2,7 @@ import { ReplitConnectors } from "@replit/connectors-sdk";
 import { htmlToPlainText, type OnlineJobCandidate } from "./arbeitnow";
 import { validatePublicFeedUrl } from "./customFeed";
 import { pacedSearchRequest } from "./sourceRecovery";
+import { buildTavilyRequest, cleanTavilyTitle, fetchTavilyResults, filterTavilyResults, type SearchEngine } from "./tavilySearch";
 
 const MAX_RESULTS = 20;
 
@@ -164,7 +165,7 @@ export function parseBraveSearchResults(
   return candidates;
 }
 
-export async function fetchGoogleSearchResults(
+async function fetchBraveResults(
   rawUrl: string, provider: string,
   options: { offset?: number; freshness?: "pw" | "pm"; onRecovery?: (message: string) => void; onRetry?: () => void } = {},
 ): Promise<OnlineJobCandidate[]> {
@@ -188,4 +189,37 @@ export async function fetchGoogleSearchResults(
     method: "GET",
   }), options);
   return parseBraveSearchResults(await response.json() as BraveSearchResponse, rawUrl, provider);
+}
+
+// Brave reports a used-up monthly limit as 402, and sustained throttling as 429.
+const braveUnavailable = (error: unknown) =>
+  error instanceof Error && /Web search request failed \((?:402|429)\)|cooling down/.test(error.message);
+
+async function fetchTavilyCandidates(
+  rawUrl: string, provider: string,
+  options: { freshness?: "pw" | "pm"; onRecovery?: (message: string) => void; onRetry?: () => void },
+): Promise<OnlineJobCandidate[]> {
+  const query = validateGoogleSearchUrl(rawUrl).searchParams.get("q") ?? "";
+  const { body, path, excluded } = buildTavilyRequest(query, options.freshness);
+  const results = filterTavilyResults(await fetchTavilyResults(body, options), path, excluded);
+  return parseBraveSearchResults({ web: { results: results.map((result) => ({
+    title: cleanTavilyTitle(result.title!), url: result.url, description: result.content,
+  })) } }, rawUrl, provider);
+}
+
+export async function fetchGoogleSearchResults(
+  rawUrl: string, provider: string,
+  options: { offset?: number; freshness?: "pw" | "pm"; engine?: SearchEngine;
+    onRecovery?: (message: string) => void; onRetry?: () => void } = {},
+): Promise<OnlineJobCandidate[]> {
+  const engine = options.engine ?? "auto";
+  if (engine === "tavily") return fetchTavilyCandidates(rawUrl, provider, options);
+  try {
+    return await fetchBraveResults(rawUrl, provider, options);
+  } catch (error) {
+    if (engine !== "auto" || !process.env["TAVILY_API_KEY"] || !braveUnavailable(error)) throw error;
+    const results = await fetchTavilyCandidates(rawUrl, provider, options);
+    options.onRecovery?.("Brave search was unavailable or out of its limit; used Tavily instead.");
+    return results;
+  }
 }

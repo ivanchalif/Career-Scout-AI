@@ -20,6 +20,7 @@ import { scorePostingBackground } from "./scoringService";
 import { fetchArbeitnowJobs, type OnlineJobCandidate } from "./sources/arbeitnow";
 import { fetchCustomFeed, validatePublicFeedUrl } from "./sources/customFeed";
 import { fetchGoogleSearchResults, isGoogleSearchUrl } from "./sources/googleSearch";
+import { toSearchEngine, type SearchEngine } from "./sources/tavilySearch";
 import { fetchHiringCafeJobs, isHiringCafeUrl } from "./sources/hiringCafe";
 import { expandSearchListings } from "./sources/expandListings";
 import { jobLinkKind } from "./sources/jobLinks";
@@ -49,17 +50,17 @@ export const ONLINE_SOURCE_CATALOG = [
   { provider: "arbeitnow", name: "Arbeitnow", url: ARBEITNOW_URL },
   {
     provider: "brave-linkedin",
-    name: "LinkedIn public jobs (Brave)",
+    name: "LinkedIn public jobs",
     url: "https://www.google.com/search?q=site%3Alinkedin.com%2Fjobs%2Fview+jobs",
   },
   {
     provider: "brave-workatastartup",
-    name: "Work at a Startup public jobs (Brave)",
+    name: "Work at a Startup public jobs",
     url: "https://www.google.com/search?q=site%3Aworkatastartup.com+jobs",
   },
   {
     provider: "brave-jobright",
-    name: "Jobright public jobs (Brave)",
+    name: "Jobright public jobs",
     url: "https://www.google.com/search?q=site%3Ajobright.ai%2Fjobs%2Finfo+jobs",
   },
 ] as const;
@@ -197,6 +198,7 @@ export async function fetchConfiguredSource(
   report: DiscoveryReport,
   warnings: string[],
   recoveryNotes: string[] = [],
+  engine: SearchEngine = "auto",
 ): Promise<OnlineJobCandidate[]> {
   function recovered(message: string) {
     if (recoveryNotes.length < 5 && !recoveryNotes.includes(message)) recoveryNotes.push(message);
@@ -218,7 +220,7 @@ export async function fetchConfiguredSource(
     const broaderQueries = queries.map(query => buildBroaderSearchQuery(query, criteria.roleTitles[0] ?? criteria.skills[0] ?? ""));
     const result = await searchBeyondKnown(queries, provider, run, freshness, knownUrls,
       (url, searchProvider, options) => fetchGoogleSearchResults(url, searchProvider, {
-        ...options, onRecovery: recovered, onRetry: () => { report.searchRequests++; },
+        ...options, engine, onRecovery: recovered, onRetry: () => { report.searchRequests++; },
       }), broaderQueries);
     report.searchRequests += result.requests;
     if (result.errors.length) {
@@ -261,7 +263,7 @@ export async function fetchConfiguredSource(
       if (fallbackQueries.length === 0) throw error;
       logger.warn(
         { sourceId: source.id, error },
-        "HiringCafe direct request failed; falling back to Brave",
+        "HiringCafe direct request failed; falling back to web search",
       );
       const jobs = await search(fallbackQueries, `hiringcafe:${source.id}`);
       if (jobs.length) recovered("HiringCafe direct access was unavailable; automatically used public search results. Source-page-specific filters cannot be verified by this fallback.");
@@ -487,6 +489,7 @@ export function toDiscoveryStatus(profile: typeof userProfilesTable.$inferSelect
     scheduleHours: profile?.onlineDiscoveryScheduleHours ?? null,
     minimumMatchScore: profile?.onlineDiscoveryMinMatchScore ?? 12,
     freshnessWindow: profile?.onlineDiscoveryFreshnessWindow ?? "any_time",
+    searchProvider: toSearchEngine(profile?.onlineDiscoverySearchProvider),
     lastRunAt: profile?.lastOnlineDiscoveryAt ?? null,
     nextRunAt: nextRunAt(profile?.lastOnlineDiscoveryAt ?? null, profile?.onlineDiscoveryScheduleHours ?? null),
     lastFound: profile?.lastOnlineDiscoveryFound ?? 0,
@@ -568,7 +571,7 @@ export async function runOnlineDiscovery(userId: string) {
     for (const url of Object.keys(progress.rejected)) knownUrls.add(url);
     const searchWarnings: string[] = [];
     const sourceFetches = await Promise.allSettled(activeSources.map((source) =>
-      fetchConfiguredSource(source, criteria, progress, knownUrls, profile?.onlineDiscoveryFreshnessWindow ?? "any_time", report, searchWarnings, sourceRuns.get(source.id)!.recoveryNotes)));
+      fetchConfiguredSource(source, criteria, progress, knownUrls, profile?.onlineDiscoveryFreshnessWindow ?? "any_time", report, searchWarnings, sourceRuns.get(source.id)!.recoveryNotes, toSearchEngine(profile?.onlineDiscoverySearchProvider))));
     const sourceErrors = sourceFetches.flatMap((result, index) => {
       if (result.status === "fulfilled") return [];
       return [`${activeSources[index]?.name ?? "Unknown source"}: ${result.reason instanceof Error ? result.reason.message : "request failed"}`];

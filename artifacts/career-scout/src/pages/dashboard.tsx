@@ -570,9 +570,10 @@ export default function DashboardPage() {
     scheduleHours: number | null,
     minimumMatchScore = discoveryMinScore,
     freshnessWindow: OnlineDiscoverySettingsFreshnessWindow = discoveryStatus?.freshnessWindow ?? "past_month",
+    searchProvider?: "auto" | "brave" | "tavily",
   ) {
     updateDiscoveryMutation.mutate(
-      { data: { scheduleHours, minimumMatchScore, freshnessWindow } },
+      { data: { scheduleHours, minimumMatchScore, freshnessWindow, ...(searchProvider ? { searchProvider } : {}) } },
       {
         onSuccess: () => {
           qc.invalidateQueries({ queryKey: getGetOnlineDiscoveryStatusQueryKey() });
@@ -1378,6 +1379,24 @@ export default function DashboardPage() {
                   <option value="past_month">Past month</option>
                   <option value="any_time">Any time</option>
                 </select>
+                <label className="text-xs text-muted-foreground ml-1" htmlFor="discovery-provider-select">Search with</label>
+                <select
+                  id="discovery-provider-select"
+                  className="h-8 max-w-full rounded-md border border-border bg-background px-2 text-xs"
+                  value={discoveryStatus?.searchProvider ?? "auto"}
+                  onChange={(event) => saveDiscoverySettings(
+                    discoveryStatus?.scheduleHours ?? null,
+                    discoveryMinScore,
+                    discoveryStatus?.freshnessWindow ?? "past_month",
+                    event.target.value as "auto" | "brave" | "tavily",
+                  )}
+                  disabled={updateDiscoveryMutation.isPending}
+                  data-testid="discovery-provider-select"
+                >
+                  <option value="auto">Brave, then Tavily</option>
+                  <option value="brave">Brave only</option>
+                  <option value="tavily">Tavily only</option>
+                </select>
                 <p className="basis-full text-[11px] text-muted-foreground">
                   Freshness is a ranking preference; listings without a posted date remain eligible.
                 </p>
@@ -1608,7 +1627,7 @@ export default function DashboardPage() {
                     <Plus className="w-3 h-3 mr-1" /> Add source
                   </Button>
                 </div>
-                <p className="text-[11px] text-muted-foreground">Use a public HTTPS RSS, Atom, JSON, or Google Search URL. Search URLs run through Brave, preserving operators such as site: and quoted phrases.</p>
+                <p className="text-[11px] text-muted-foreground">Use a public HTTPS RSS, Atom, JSON, or Google Search URL. Search URLs run through your chosen search service. Brave preserves operators such as site: and quoted phrases; Tavily approximates them.</p>
               </div>
               {latestAvailabilityChecks !== null && (
                 <div className="border-t border-border pt-3 space-y-2" data-testid="latest-availability-checks">

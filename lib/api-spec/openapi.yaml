@@ -2007,6 +2007,9 @@ components:
         freshnessWindow:
           type: string
           enum: [past_week, past_month, any_time]
+        searchProvider:
+          type: string
+          enum: [auto, brave, tavily]
       required:
         - scheduleHours
         - minimumMatchScore
@@ -2216,6 +2219,9 @@ components:
         freshnessWindow:
           type: string
           enum: [past_week, past_month, any_time]
+        searchProvider:
+          type: string
+          enum: [auto, brave, tavily]
         lastRunAt:
           type: ["string", "null"]
           format: date-time

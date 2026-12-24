@@ -4,6 +4,7 @@ import {
   jobPostingSourcesTable as ps, jobPostingFeedbackTable as f, onlineDiscoveryProgressTable as progressTable,
   type DiscoveryReport,
 } from "@workspace/db";
+import { toSearchEngine } from "./sources/tavilySearch";
 import { buildDiscoveryCriteria, fetchConfiguredSource } from "./onlineDiscovery";
 import { canonicalizeJobUrl } from "./duplicatePolicy";
 import { analyzeSource, type InvestigationProbe } from "./sourceInvestigationAnalysis";
@@ -53,7 +54,8 @@ export async function investigateSource(userId: string, sourceId: number) {
         // diagnostic never consumes the user's discovery pages or result budget.
         const state = structuredClone(progress[0]?.state ?? { cursors: {}, rejected: {} });
         const candidates = await fetchConfiguredSource(source, criteria, state, knownUrls,
-          profile?.onlineDiscoveryFreshnessWindow ?? "any_time", report, probe.warnings, probe.recoveryNotes);
+          profile?.onlineDiscoveryFreshnessWindow ?? "any_time", report, probe.warnings, probe.recoveryNotes,
+          toSearchEngine(profile?.onlineDiscoverySearchProvider));
         const unique = [...new Map(candidates.map(job => [canonicalizeJobUrl(job.url), job])).values()];
         probe.status = "ok";
         probe.retrieved = unique.length;
