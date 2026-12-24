@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { DismissibleError } from "@/components/dismissible-error";
 import { RoleLearningSettings } from "@/components/role-learning-settings";
 import { preferenceAdjustment } from "@/lib/preference-adjustment";
 import { ReviewDismissalClarification } from "@/components/dismissal-clarification";
@@ -1329,9 +1330,13 @@ export default function DashboardPage() {
             )}
           </div>
           {discoveryStatus?.lastError && !onlineDiscoveryExpanded && (
-            <p className="border-t border-border/60 px-3 py-1.5 text-xs text-destructive" role="alert" data-testid="discovery-error-collapsed">
-              {discoveryStatus.lastError}
-            </p>
+            <DismissibleError
+              storageKey={`dashboard-dismissed-discovery-error:${sortScope}`}
+              occurrence={`${discoveryStatus.lastRunAt ?? ""}|${discoveryStatus.lastError}`}
+              message={discoveryStatus.lastError}
+              className="border-t border-border/60 px-3 py-1.5"
+              testId="discovery-error-collapsed"
+            />
           )}
           {onlineDiscoveryExpanded && (
             <div id="online-discovery-details" className="flex flex-col gap-3 border-t border-border/60 px-3 pb-3 pt-1">
@@ -1645,7 +1650,14 @@ export default function DashboardPage() {
                   )}
                 </div>
               )}
-              {discoveryStatus?.lastError && <p className="text-xs text-destructive">{discoveryStatus.lastError}</p>}
+              {discoveryStatus?.lastError && (
+                <DismissibleError
+                  storageKey={`dashboard-dismissed-discovery-error:${sortScope}`}
+                  occurrence={`${discoveryStatus.lastRunAt ?? ""}|${discoveryStatus.lastError}`}
+                  message={discoveryStatus.lastError}
+                  testId="discovery-error-expanded"
+                />
+              )}
             </div>
           )}
         </div>

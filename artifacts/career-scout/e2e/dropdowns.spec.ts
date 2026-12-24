@@ -265,3 +265,19 @@ test("Active counts leave out jobs hidden by the minimum fit score", async ({ pa
   await page.getByTestId("min-score-input").fill("");
   await expect(badge).toHaveText("1");
 });
+
+test("a failed search message can be dismissed and returns for a new failure", async ({ page, dismissal }) => {
+  dismissal.discovery.lastError = "Some sources failed: test source.";
+  dismissal.discovery.lastRunAt = "2026-01-01T00:00:00.000Z";
+  await page.goto("/dashboard");
+  const error = page.getByTestId("discovery-error-collapsed");
+  await expect(error).toContainText("Some sources failed");
+  await page.getByTestId("discovery-error-collapsed-dismiss").click();
+  await expect(error).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("online-discovery-panel")).toBeVisible();
+  await expect(error).toHaveCount(0);
+  dismissal.discovery.lastRunAt = "2026-01-02T00:00:00.000Z";
+  await page.reload();
+  await expect(error).toContainText("Some sources failed");
+});
